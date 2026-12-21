@@ -26,7 +26,8 @@
       "description": "Modifier l'embed pour la création de ticket",
       "error": {
         "invalidColor": "La couleur n'est pas valide. Merci d'utiliser une valeur hexadécimal, un [nom de couleur depuis cette liste](https://old.discordjs.dev/#/docs/discord.js/main/typedef/Colors) ou une valeur rgb.",
-        "noEmbed": "Le message n'a pas d'embed."
+        "noEmbed": "Le message n'a pas d'embed.",
+        "notMine": "Je ne peux modifier que mes propres messages."
       },
       "success": {
         "jump": "Embed modifié.\n[Cliquez ici pour voir le message]({{- url}})",

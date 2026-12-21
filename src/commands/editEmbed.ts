@@ -1,7 +1,6 @@
 import {
 	ChannelType,
 	type ChatInputCommandInteraction,
-	type ColorResolvable,
 	Colors,
 	type CommandInteraction,
 	type CommandInteractionOptionResolver,
@@ -19,8 +18,22 @@ import { downloadJSONTemplate, parseLinkFromDiscord } from "../tickets/template"
 
 const t = i18next.getFixedT("en");
 
-function toTitle(str: string) {
-	return str.charAt(0).toUpperCase() + str.slice(1);
+/** Accept a color name, an hexadecimal value, or an rgb value as (1, 2, 3) or [1, 2, 3] */
+function parseColor(input: string): number | undefined {
+	const value = input.trim();
+	const name = Object.entries(Colors).find(
+		([name]) => name.toLowerCase() === value.toLowerCase()
+	);
+	if (name) return name[1];
+
+	const hex = /^(?:#|0x)?([\da-f]{3}|[\da-f]{6})$/i.exec(value)?.[1];
+	if (hex) return Number.parseInt(hex.length === 3 ? hex.replace(/./g, "$&$&") : hex, 16);
+
+	const rgb = /^(?:rgb)?\s*[([]\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*[)\]]$/i.exec(value);
+	if (!rgb) return;
+	const [red, green, blue] = rgb.slice(1).map(Number);
+	if (Math.max(red, green, blue) > 255) return;
+	return red * 0x10000 + green * 0x100 + blue;
 }
 
 export const embedCommands = {
@@ -165,28 +178,16 @@ async function editEmbed(
 		});
 		return;
 	}
-	const newColor = options.getString("color", false);
-	let validColor = false;
-	let color: string | number | number[] | null = newColor;
-	if (newColor) {
-		const colorName = Colors[toTitle(newColor) as keyof typeof Colors];
-		// eslint-disable-next-line no-useless-escape
-		const colorMatch = newColor.match(/[[(](\d) ?, ?(\d), ?(\d)[\])]/);
-		if (newColor.startsWith("#")) {
-			validColor = true;
-		} else if (colorName) {
-			color = colorName;
-			validColor = true;
-		} else if (colorMatch) {
-			color = [
-				Number.parseInt(colorMatch[1], 10),
-				Number.parseInt(colorMatch[2], 10),
-				Number.parseInt(colorMatch[3], 10),
-			];
-			validColor = true;
-		} else if (!Number.isNaN(Number.parseInt(newColor, 16))) validColor = true;
+	if (message.author.id !== interaction.client.user.id) {
+		await interaction.reply({
+			content: ul("embed.edit.error.notMine"),
+			flags: MessageFlags.Ephemeral,
+		});
+		return;
 	}
-	if (!validColor && newColor) {
+	const newColor = options.getString("color", false);
+	const color = newColor ? parseColor(newColor) : embeds.color;
+	if (color === undefined) {
 		await interaction.reply({
 			content: ul("embed.edit.error.invalidColor"),
 			flags: MessageFlags.Ephemeral,
@@ -195,15 +196,20 @@ async function editEmbed(
 	}
 	const newEmbed = EmbedBuilder.from(embeds);
 	newEmbed
-		.setColor((color as ColorResolvable) ?? embeds.color)
+		.setColor(color)
 		.setTitle(options.getString("title", false) ?? embeds.title)
 		.setDescription(options.getString("description", false) ?? embeds.description);
-	if (options.getAttachment("thumbnail", false)) {
-		newEmbed.setThumbnail(options.getAttachment("thumbnail", false)!.url);
-	}
-	if (options.getChannel("channel", false)) {
-		const newChannel = options.getChannel("channel", false) as TextChannel;
-		const newMessage = await newChannel.send({ embeds: [newEmbed] });
+	const thumbnail = options.getAttachment("thumbnail", false);
+	if (thumbnail) newEmbed.setThumbnail(thumbnail.url);
+
+	const newChannel = options.getChannel("channel", false) as TextChannel | null;
+	if (newChannel && newChannel.id !== message.channelId) {
+		// A message can't be moved: send it again with its button, then delete the old one
+		const newMessage = await newChannel.send({
+			embeds: [newEmbed],
+			components: message.components,
+		});
+		await message.delete();
 		await interaction.reply({
 			content: ul("embed.edit.success.jump", { url: newMessage.url }),
 			flags: MessageFlags.Ephemeral,
@@ -215,7 +221,6 @@ async function editEmbed(
 		content: ul("embed.edit.success.simple"),
 		flags: MessageFlags.Ephemeral,
 	});
-	return;
 }
 
 async function resend(

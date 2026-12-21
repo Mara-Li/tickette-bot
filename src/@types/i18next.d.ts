@@ -1,4 +1,4 @@
-import type { resources } from "../i18n/init";
+import type { resources } from "../locales/init";
 
 declare module "i18next" {
 	interface CustomTypeOptions {

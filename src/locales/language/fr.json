@@ -12,6 +12,10 @@
       "added": "Champ {{- field}} ajouté avec succès",
       "edited": "Champ {{- field}} édité avec succès",
       "removed": "Champ {{- field}} supprimé avec succès"
+    },
+    "role": {
+      "add": "Rôle {{- role}} ajouté avec succès",
+      "remove": "Rôle {{- role}} supprimé avec succès"
     }
   },
   "embed": {
@@ -57,6 +61,7 @@
     }
   },
   "error": {
+    "administrator": "Merci de contacter un administrateur du serveur.",
     "attachment": "Erreur lors de l'édition du template : le message n'a pas de fichier joint.",
     "channel": "Erreur lors de l'édition du template : message non trouvé. Vous devez utiliser la commande dans le même channel que le JSON du template.",
     "field": {
@@ -66,6 +71,10 @@
     },
     "footer": "Erreur lors de l'édition du template : le footer de l'embed n'a pas le bon format.",
     "notFound": "Le message n'a pas été trouvé : vous devez utiliser la commande dans le même channel que l'embed.",
+    "role": {
+      "left": "Erreur lors de l'édition du template : vous ne pouvez pas supprimer le dernier rôle.",
+      "notInTemplate": "Erreur lors de l'édition du template : le rôle {{- role}} n'est pas dans le template."
+    },
     "textChannel": "Cette commande ne peut être utilisée que dans un channel."
   },
   "field": {

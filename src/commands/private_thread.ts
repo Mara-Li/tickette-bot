@@ -73,7 +73,7 @@ export const privateThread = {
 		const modalSubmit = await interaction.awaitModalSubmit({ filter, time: 60000 });
 		if (!modalSubmit) {
 			await interaction.reply({
-				content: lg("private_thread.modal.no_response"),
+				content: lg("private_thread.no_response"),
 				flags: Djs.MessageFlags.Ephemeral,
 			});
 			return;

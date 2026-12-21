@@ -12,6 +12,10 @@
       "added": "Field {{- field}} added successfully",
       "edited": "Field {{- field}} edited successfully",
       "removed": "Field {{- field}} removed successfully"
+    },
+    "role": {
+      "add": "Role {{- role}} added successfully",
+      "remove": "Role {{- role}} removed successfully"
     }
   },
   "embed": {
@@ -57,6 +61,7 @@
     }
   },
   "error": {
+    "administrator": "Please contact an administrator of the server.",
     "attachment": "Error while editing the template: the message has no attachment.",
     "channel": "Error while editing the template: message not found.You need to use the command in the same channel the template JSON was saved.",
     "field": {
@@ -66,6 +71,10 @@
     },
     "footer": "Error while editing the template: the embed footer is not in the good format.",
     "notFound": "The message was not found: you need to use the command in the template's channel.",
+    "role": {
+      "left": "Error while editing the template: you can't remove the last role.",
+      "notInTemplate": "Error while editing the template: the role {{- role}} is not in the template."
+    },
     "textChannel": "This command can only be used in a text channel"
   },
   "field": {

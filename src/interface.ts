@@ -16,12 +16,7 @@ import type {
  * - mention: mention select
  */
 export type TemplateType =
-	| "short"
-	| "paragraph"
-	| "user"
-	| "role"
-	| "channel"
-	| "mention";
+	"short" | "paragraph" | "user" | "role" | "channel" | "mention";
 
 export interface TemplateModals {
 	name: string;

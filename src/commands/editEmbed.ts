@@ -197,7 +197,7 @@ async function editEmbed(
 	newEmbed
 		.setColor((color as ColorResolvable) ?? embeds.color)
 		.setTitle(options.getString("title", false) ?? embeds.title)
-		.setDescription(options.getString("content", false) ?? embeds.description);
+		.setDescription(options.getString("description", false) ?? embeds.description);
 	if (options.getAttachment("thumbnail", false)) {
 		newEmbed.setThumbnail(options.getAttachment("thumbnail", false)!.url);
 	}

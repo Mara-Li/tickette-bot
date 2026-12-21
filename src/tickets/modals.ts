@@ -6,6 +6,12 @@ import { ln } from "../locales";
 
 const EMBED_COLOR = 0x2f3136 as const;
 
+// Discord limits
+const MAX_THREAD_NAME = 100;
+const MAX_LABEL = 45;
+const MAX_LABEL_DESCRIPTION = 100;
+const MAX_EMBED_FIELD_VALUE = 1024;
+
 // Helpers
 function isTextChannel(
 	channel: Djs.GuildBasedChannel | null | undefined
@@ -108,15 +114,19 @@ function computeThreadName(
 	name = name.replace(/{{([^{}]*)}}/g, (match, p1: string) => {
 		return templateValue[p1.toLowerCase() as keyof typeof templateValue] || match;
 	});
-	return name;
+	return name.slice(0, MAX_THREAD_NAME);
 }
 
-function buildResponseEmbed(
+/**
+ * The first embed is the summary of the answers. An answer too long for an embed field
+ * gets its own embed, to be sent in its own message (6000 characters max per message).
+ */
+function buildResponseEmbeds(
 	ul: ReturnType<typeof ln>,
 	interaction: Djs.ModalSubmitInteraction | Djs.ButtonInteraction,
 	template: Ticket
-): Djs.EmbedBuilder | null {
-	if (!interaction.isModalSubmit()) return null;
+): Djs.EmbedBuilder[] {
+	if (!interaction.isModalSubmit()) return [];
 
 	const response = new Djs.EmbedBuilder()
 		.setTitle(ul("modal.ticket"))
@@ -128,6 +138,7 @@ function buildResponseEmbed(
 		.setColor(EMBED_COLOR)
 		.setTimestamp();
 
+	const longAnswers: Djs.EmbedBuilder[] = [];
 	const fields = interaction.fields.fields;
 	for (const field of fields.values()) {
 		const temp = template.fields.find((f) => f.id === field.customId);
@@ -135,11 +146,16 @@ function buildResponseEmbed(
 		switch (temp?.type) {
 			case "paragraph":
 			case "short": {
-				response.addFields({
-					name,
-					value: (field as Djs.TextInputModalData).value,
-					inline: true,
-				});
+				const value = (field as Djs.TextInputModalData).value;
+				if (!value) break;
+				if (value.length > MAX_EMBED_FIELD_VALUE)
+					longAnswers.push(
+						new Djs.EmbedBuilder()
+							.setTitle(name)
+							.setDescription(value)
+							.setColor(EMBED_COLOR)
+					);
+				else response.addFields({ name, value, inline: true });
 				break;
 			}
 			case "user": {
@@ -179,19 +195,12 @@ function buildResponseEmbed(
 			case "mention": {
 				const mentions = interaction.fields.getSelectedMentionables(field.customId);
 				if (mentions) {
-					const { roles, members } = mentions;
 					const all = [
-						...roles.map((x) => x?.id),
-						...members.map((x) => (x as Djs.GuildMember)?.id),
-					].filter((x): x is string => x != null);
-					//remove duplicates
-					const uniqueAll = Array.from(new Set(all));
-					if (uniqueAll.length)
-						response.addFields({
-							name,
-							value: uniqueAll.map((m) => `<@${m}>`).join(", "),
-							inline: true,
-						});
+						...mentions.roles.filter((x) => x != null).map((x) => `<@&${x.id}>`),
+						...mentions.users.map((x) => `<@${x.id}>`),
+					];
+					if (all.length)
+						response.addFields({ name, value: all.join(", "), inline: true });
 				}
 				break;
 			}
@@ -199,7 +208,7 @@ function buildResponseEmbed(
 				break;
 		}
 	}
-	return response;
+	return [response, ...longAnswers];
 }
 
 export async function createEmbed(
@@ -259,9 +268,12 @@ export async function createModal(command: Djs.ButtonInteraction, ticket: Ticket
 	const labels: Djs.LabelBuilder[] = [];
 	for (const field of ticket.fields) {
 		const type = field.type;
-		const label: Djs.LabelBuilder = new Djs.LabelBuilder()
-			.setLabel(field.name)
-			.setDescription(field.description);
+		const label: Djs.LabelBuilder = new Djs.LabelBuilder().setLabel(
+			field.name.slice(0, MAX_LABEL)
+		);
+		// Discord refuses an empty description
+		if (field.description)
+			label.setDescription(field.description.slice(0, MAX_LABEL_DESCRIPTION));
 		switch (type) {
 			case "short":
 			case "paragraph": {
@@ -361,8 +373,7 @@ export async function createThread(
 
 	await sendRoleMentions(thread, template.roles, !!template.ping);
 
-	const responseEmbed = buildResponseEmbed(ul, interaction, template);
-	if (responseEmbed) {
-		await thread.send({ embeds: [responseEmbed] });
+	for (const embed of buildResponseEmbeds(ul, interaction, template)) {
+		await thread.send({ embeds: [embed] });
 	}
 }

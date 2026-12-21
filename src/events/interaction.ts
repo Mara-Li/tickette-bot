@@ -2,22 +2,35 @@ import {
 	type BaseInteraction,
 	type ChatInputCommandInteraction,
 	type Client,
+	type MessageContextMenuCommandInteraction,
 	MessageFlags,
 } from "discord.js";
 
-import { commandsList } from "../commands";
+import { messageCommands, slashCommands } from "../commands";
 import { ln } from "../locales";
 import { createModal, createThread, getTemplateByIds } from "../tickets/modals";
+import { handleWizard, isWizard } from "../wizard";
+
+async function executeCommand(
+	interaction: ChatInputCommandInteraction | MessageContextMenuCommandInteraction
+) {
+	const name = interaction.commandName;
+	if (interaction.isChatInputCommand())
+		await slashCommands.find((cmd) => cmd.data.name === name)?.execute(interaction);
+	else await messageCommands.find((cmd) => cmd.data.name === name)?.execute(interaction);
+}
 
 export default (client: Client): void => {
 	client.on("interactionCreate", async (interaction: BaseInteraction) => {
-		if (interaction.isCommand()) {
-			const command = commandsList.find(
-				(cmd) => cmd.data.name === interaction.commandName
-			);
-			if (!command) return;
+		if (interaction.isChatInputCommand() || interaction.isMessageContextMenuCommand()) {
 			try {
-				await command.execute(interaction as ChatInputCommandInteraction);
+				await executeCommand(interaction);
+			} catch (error) {
+				console.log(error);
+			}
+		} else if (isWizard(interaction)) {
+			try {
+				await handleWizard(interaction);
 			} catch (error) {
 				console.log(error);
 			}
@@ -54,7 +67,7 @@ export default (client: Client): void => {
 			} catch (error) {
 				console.log(error);
 			}
-		} else if (interaction.isModalSubmit()) {
+		} else if (interaction.isModalSubmit() && interaction.customId === "ticket") {
 			if (!interaction.guild || !interaction.channel) return;
 			if (interaction.channel.isDMBased()) return;
 			const embed = interaction.message?.embeds[0];

@@ -1,23 +1,30 @@
 /**
  * @module tickets/template
- * @desc Allow to create and save a template for ticket creation
- * The template is created using the command : /ticket config <channelSaved> <thread>
- * The ticket is saved as an embed, so no database is used
- * Limitation:
- * - No more than 5 fields
- * - Only short fields are used
- * Field form: Template[]
- *
+ * @desc Read and save the template of a ticket.
+ * There is no database: the template is a JSON file attached to a message of the bot.
  */
 import {
 	type CommandInteraction,
 	type GuildBasedChannel,
+	type Message,
 	type TextBasedChannel,
 	TextChannel,
 } from "discord.js";
 
 import type { ParseLink, Ticket } from "../interface";
 import { ln } from "../locales";
+
+const TEMPLATE_FILE = "ticket.json";
+const TEMPLATE_PREFIX = "__Template__ : ";
+
+/** The name of the ticket is only kept in the content of the template message */
+export function templateContent(name = "") {
+	return `${TEMPLATE_PREFIX}${name}`;
+}
+
+export function templateName(message: Message) {
+	return message.content.replace(TEMPLATE_PREFIX, "");
+}
 
 export function createFile(template: Ticket) {
 	const cloneTemplate = JSON.parse(JSON.stringify(template));
@@ -27,21 +34,25 @@ export function createFile(template: Ticket) {
 	return [
 		{
 			attachment: Buffer.from(JSON.stringify(cloneTemplate, null, 2)),
-			name: "ticket.json",
+			name: TEMPLATE_FILE,
 		},
 	];
 }
 
-export async function createJSONTemplate(
-	template: Ticket,
-	interaction: CommandInteraction
-) {
-	const messageId = await interaction.reply({
-		content: `__Template__ : ${template.name}`,
-		files: createFile(template),
-	});
+/** Only the bot's own messages can be trusted, and edited, as templates */
+export function isTemplate(message: Message) {
+	return (
+		message.author.id === message.client.user.id &&
+		message.attachments.first()?.name === TEMPLATE_FILE
+	);
+}
 
-	return messageId.id;
+/** Read the ticket saved in a template message, if there is one */
+export async function readTicket(message: Message): Promise<Ticket | undefined> {
+	const attachment = message.attachments.first();
+	if (!attachment) return;
+	const response = await fetch(attachment.url);
+	return (await response.json()) as Ticket;
 }
 
 async function fetchMessage(
@@ -131,17 +142,12 @@ export async function downloadJSONTemplate(
 		});
 		return;
 	}
-	//fetch the message
-	const attachment = message.attachments.first();
-	if (!attachment) {
+	const ticket = await readTicket(message);
+	if (!ticket) {
 		await interaction.reply({
 			content: ul("error.attachment"),
 		});
 		return;
 	}
-	const response = await fetch(attachment.url);
-	return {
-		ticket: (await response.json()) as Ticket,
-		message,
-	};
+	return { ticket, message };
 }

@@ -36,9 +36,9 @@ Each field has the following properties:
 
 | Property      | Required | Description                                                           | Example                       |
 |---------------|----------|-----------------------------------------------------------------------|-------------------------------|
-| `id`          | ✅ Yes    | Unique identifier used as a variable in thread names (e.g., `{{id}}`) | `type`, `issue`, `username`   |
+| `id`          | ❌ No     | Unique identifier used as a variable in thread names (e.g., `{{id}}`). Automatic if empty | `type`, `issue`, `username`   |
 | `name`        | ✅ Yes    | The question or label shown to the user (max 45 characters)           | "What is your problem?"       |
-| `description` | ❌ No     | Placeholder text or additional context                                | "Describe your issue briefly" |
+| `description` | ❌ No     | Help text shown under the question (max 100 characters)               | "Describe your issue briefly" |
 | `required`    | ❌ No     | Whether the field must be filled (default: `false`)                   | `true` or `false`             |
 | `type`        | ❌ No     | Input type (default: `short`)                                         | See types below               |
 
@@ -50,7 +50,7 @@ Each field has the following properties:
 | `paragraph`   | Multi-line text input  | 4000 characters |
 | `user`        | User selector          | N/A             |
 | `role`        | Role selector          | N/A             |
-| `mentionable` | User or role selector  | N/A             |
+| `mention`     | User or role selector  | N/A             |
 | `channel`     | Channel selector       | N/A             |
 
 ### Example
@@ -60,7 +60,7 @@ If you create a field with:
 - **name**: "What type of issue?"
 - **type**: `short`
 - **required**: `true`
-- **placeholder**: "e.g., Technical, Billing, General"
+- **description**: "e.g., Technical, Billing, General"
 
 And set the thread name template to: `{{problem_type}} - {{nickname}}`
 
@@ -85,176 +85,47 @@ You can use these pre-defined variables in your thread name template without cre
 
 ## Important Notes
 
-- **Template Storage**: Templates are saved as JSON files pinned in the channel where you run the command
-- **Message ID**: Many commands require the `message_id` of the template's JSON file. Enable Developer Mode in Discord, right-click the message, and select "Copy Message ID"
+- **Template Storage**: Templates are saved as JSON files pinned in the channel where you run `/new`. Don't delete these messages: the ticket buttons need them
+- **Message ID**: The `/embed` commands require a `message_id`. Enable Developer Mode in Discord, right-click the message, and select "Copy Message ID"
 - **Message Link**: You can also use a Discord message link instead of just the ID
-- **Channel Context**: If using only the message ID (not a link), run the command in the same channel as the template
+- **Channel Context**: If using only the message ID (not a link), run the command in the same channel as the message
 
 ---
 
-## `/new` - Create a New Template
+## `/new` - Create a New Ticket Type
 
-Creates a new ticket template with an embedded message and button.
+The command has no parameter: it opens a form, then a panel only you can see.
 
-### Required Parameters
+1. **Fill in the form**
 
-| Parameter     | Type    | Description                                                   |
-|---------------|---------|---------------------------------------------------------------|
-| `title`       | Text    | The title shown on the embed                                  |
-| `thread_name` | Text    | Template for thread names (use variables like `{{nickname}}`) |
-| `role`        | Role    | Role to add to ticket threads (more can be added later)       |
-| `description` | Text    | The message content in the embed                              |
-| `channel`     | Channel | Where the ticket button will be posted and threads created    |
+   | Input       | Description                                                       |
+   |-------------|-------------------------------------------------------------------|
+   | Title       | The title shown on the embed                                      |
+   | Message     | The message content in the embed                                  |
+   | Thread name | Template for thread names (use variables like `{{nickname}}`)     |
+   | Roles       | Role(s) added to every ticket                                     |
+   | Channel     | Where the ticket button will be posted and threads created        |
 
-### Optional Parameters
-
-You can add up to **4 custom fields** when creating a template:
-- `field_1_id`, `field_1_name`, `field_1_description`, `field_1_type`, `field_1_required`
-- `field_2_id`, `field_2_name`, etc.
-- (up to `field_4_...`)
+2. **Complete the ticket type from the panel**
+   - **Edit** the general information, or any field
+   - **Add a field** (up to 5), or **remove** one
+   - Choose if the roles are **pinged** when a ticket is created
+   - The panel warns you when the thread name uses a variable that no field defines
+3. **Click on "Create"**: the template is saved and pinned in the current channel, and the ticket button is sent in the chosen one
 
 > [!note]
-> Due to Discord's slash command limitations (25 options max), `/new` can only add 4 fields. Use `/fields add` to add a 5th field if needed.
-
-### Example Usage
-
-```
-/new
-  title: "Report a Bug"
-  thread_name: "🐛 {{bug_type}} | {{nickname}}"
-  role: @Support Team
-  description: "Click the button below to report a bug"
-  channel: #bug-reports
-  field_1_id: bug_type
-  field_1_name: "Type of bug"
-  field_1_type: short
-  field_1_required: true
-```
+> Nothing is saved before you click on "Create". The panel expires after one hour without activity, or if the bot restarts.
 
 ---
 
-## `/rename` - Change Thread Name Template
+## "Edit ticket template" - Edit a Ticket Type
 
-Updates the thread name template for an existing ticket configuration.
+Right-click on the template message (the one with the `ticket.json` file), then **Apps > Edit ticket template**. On mobile, long-press the message.
 
-### Parameters
+The same panel opens, to edit the thread name, the roles, the ping and the fields. Click on "Save" to update the template: the existing ticket buttons use it immediately.
 
-| Parameter     | Required | Description                             |
-|---------------|----------|-----------------------------------------|
-| `message_id`  | ✅ Yes    | ID or link of the template JSON message |
-| `thread_name` | ✅ Yes    | New thread name template                |
-
-### Example Usage
-
-```
-/rename
-  message_id: 1234567890
-  thread_name: "[{{date}}] {{type}} - {{display}}"
-```
-
----
-
-## `/role` - Manage Roles
-
-Add or remove roles from a template.
-
-### Parameters
-
-| Parameter    | Required | Description                             |
-|--------------|----------|-----------------------------------------|
-| `message_id` | ✅ Yes    | ID or link of the template JSON message |
-| `action`     | ✅ Yes    | Choose `add` or `remove`                |
-| `role`       | ✅ Yes    | The role to add or remove               |
-
-### Example Usage
-
-```
-/role
-  message_id: 1234567890
-  action: add
-  role: @Moderators
-```
-
----
-
-## `/fields` - Manage Fields
-
-### `/fields add` - Add a Field
-
-Adds a new field to the template modal.
-
-> [!warning]
-> Maximum 5 fields per template due to Discord's modal limitations.
-
-#### Parameters
-
-| Parameter           | Required | Description                             |
-|---------------------|----------|-----------------------------------------|
-| `message_id`        | ✅ Yes    | ID or link of the template JSON message |
-| `field_id`          | ✅ Yes    | Unique identifier for the field         |
-| `field_name`        | ❌ No     | Question/label text                     |
-| `field_description` | ❌ No     | Placeholder or description              |
-| `field_type`        | ❌ No     | Input type (default: `short`)           |
-| `field_required`    | ❌ No     | Whether required (default: `false`)     |
-
-#### Example Usage
-
-```
-/fields add
-  message_id: 1234567890
-  field_id: priority
-  field_name: "Priority Level"
-  field_description: "How urgent is this issue?"
-  field_type: short
-  field_required: true
-```
-
----
-
-### `/fields edit` - Edit a Field
-
-Modifies an existing field. You can update any property individually.
-
-#### Parameters
-
-| Parameter           | Required | Description                             |
-|---------------------|----------|-----------------------------------------|
-| `message_id`        | ✅ Yes    | ID or link of the template JSON message |
-| `field_id`          | ✅ Yes    | ID of the field to edit                 |
-| `field_name`        | ❌ No     | New question/label text                 |
-| `field_description` | ❌ No     | New placeholder or description          |
-| `field_type`        | ❌ No     | New input type                          |
-| `field_required`    | ❌ No     | New required status                     |
-
-#### Example Usage
-
-```
-/fields edit
-  message_id: 1234567890
-  field_id: priority
-  field_required: false
-```
-
----
-
-### `/fields remove` - Remove a Field
-
-Deletes a field from the template.
-
-#### Parameters
-
-| Parameter    | Required | Description                             |
-|--------------|----------|-----------------------------------------|
-| `message_id` | ✅ Yes    | ID or link of the template JSON message |
-| `field_id`   | ✅ Yes    | ID of the field to remove               |
-
-#### Example Usage
-
-```
-/fields remove
-  message_id: 1234567890
-  field_id: priority
-```
+> [!note]
+> The title and message of the embed are not part of the template: use `/embed edit` to change them.
 
 ---
 

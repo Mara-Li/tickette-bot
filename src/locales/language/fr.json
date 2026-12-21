@@ -2,21 +2,12 @@
   "common": {
     "channel": "channel",
     "editLabel": "modifier",
-    "field": "champs",
-    "role": "role",
-    "toggle": "changer"
+    "field": "champs"
   },
   "created": "Ticket créé !",
-  "edit": {
-    "field": {
-      "added": "Champ {{- field}} ajouté avec succès",
-      "edited": "Champ {{- field}} édité avec succès",
-      "removed": "Champ {{- field}} supprimé avec succès"
-    },
-    "role": {
-      "add": "Rôle {{- role}} ajouté avec succès",
-      "remove": "Rôle {{- role}} supprimé avec succès"
-    }
+  "editTemplate": {
+    "name": "Modifier le template",
+    "notTemplate": "Ce message n'est pas un template de ticket. Utilisez cette commande sur le message contenant le fichier `ticket.json`."
   },
   "embed": {
     "content": {
@@ -66,44 +57,19 @@
     "channel": "Erreur lors de l'édition du template : message non trouvé. Vous devez utiliser la commande dans le même channel que le JSON du template.",
     "field": {
       "exist": "Erreur lors de l'édition du template : le champ `{{- field}}` existe déjà.",
-      "notfound": "Erreur lors de l'édition du template : le champ `{{- field}}` n'a pas été trouvé.",
+      "invalidId": "L'identifiant du champ ne peut pas contenir `{` ou `}`.",
       "tooMuch": "Erreur lors de l'édition du template : le template a trop de champs. Vous ne pouvez pas avoir plus de 5 champs."
     },
     "footer": "Erreur lors de l'édition du template : le footer de l'embed n'a pas le bon format.",
     "notFound": "Le message n'a pas été trouvé : vous devez utiliser la commande dans le même channel que l'embed.",
-    "role": {
-      "left": "Erreur lors de l'édition du template : vous ne pouvez pas supprimer le dernier rôle.",
-      "notInTemplate": "Erreur lors de l'édition du template : le rôle {{- role}} n'est pas dans le template."
-    },
     "textChannel": "Cette commande ne peut être utilisée que dans un channel."
   },
   "field": {
     "channel": "Sélection de salon",
-    "command": {
-      "add": {
-        "description": "Ajouter un champ au modèle",
-        "name": "ajouter"
-      },
-      "description": "Modifier les champs du modèle",
-      "edit": {
-        "description": "Modifier un champ du modèle"
-      },
-      "remove": {
-        "description": "Supprimer un champ du modèle",
-        "name": "supprimer"
-      },
-      "title": "champs"
-    },
-    "description": "La description du champ",
-    "fieldId": "field_id",
-    "id": "L'id du champ (court/simple). Utilisez-le dans le nom de la discussion avec la syntaxe \"{{valeur}}\".",
     "mention": "Sélection de mentionnable",
-    "name": "Le nom du champ",
     "paragraph": "Paragraphe",
-    "required": "Le champ est-il obligatoire ?",
     "role": "Sélection de rôle",
     "short": "Court",
-    "type": "Le type du champ dans le modal (texte ou un type de sélection)",
     "user": "Sélection d'utilisateur"
   },
   "messageId": {
@@ -116,31 +82,8 @@
     "ticket": "Nouveau ticket"
   },
   "new": {
-    "channel": {
-      "description": "Le channel où le ticket sera créé"
-    },
     "description": "Créer une nouvelle template",
-    "embed_content": {
-      "description": "Le message dans l'embed",
-      "name": "embed.content.title"
-    },
-    "name": "nouveau",
-    "role": {
-      "description": "Le rôle des personnes qui doivent être ajoutées à la template"
-    },
-    "thread_name": {
-      "description": "Le titre du fil. Peut utiliser les id des champs avec la syntaxe \"{{valeur}}\"",
-      "name": "thread_name"
-    }
-  },
-  "ping": {
-    "description": "Mentionner le(s) rôle(s) après la création du ticket",
-    "success": {
-      "false": "Les role(s) ne seront pas mentionné(s)",
-      "true": "Le(s) role(s) seront mentionné(s)"
-    },
-    "title": "mention",
-    "toggle": "Mentionner ou non le(s) rôle(s)"
+    "name": "nouveau"
   },
   "private_thread": {
     "audit": "Fil créé par {{- user}}.",
@@ -163,20 +106,59 @@
     }
   },
   "reason": "Ticket créé par {{- nickname}}",
-  "rename": {
-    "description": "Modifier la template du nom du ticket",
-    "title": "rename"
-  },
-  "role": {
-    "choice": {
-      "add": "Ajouter",
-      "description": "L'action à effectuer",
-      "name": "action",
-      "remove": "Supprimer"
+  "wizard": {
+    "cancel": "Annuler",
+    "cancelled": "Annulé, rien n'a été enregistré.",
+    "channel": {
+      "help": "Où le bouton est envoyé et où les tickets sont créés",
+      "label": "Salon"
     },
-    "description": "Ajouter ou supprimer un rôle de la template",
-    "role": {
-      "description": "Le rôle à ajouter ou supprimer"
-    }
+    "create": "Créer",
+    "created": "✅ Type de ticket créé : [voir le message]({{- url}})\nPour le modifier : clic droit sur le message du template > Applications > Modifier le template.",
+    "edit": "Modifier",
+    "error": {
+      "create": "Le type de ticket n'a pas pu être créé. Vérifiez que je peux voir le salon et y envoyer des messages.",
+      "pin": "Je n'ai pas pu épingler le message du template : ne le supprimez pas, il est nécessaire pour ouvrir les tickets.",
+      "save": "Le template n'a pas pu être enregistré. Vérifiez que le message existe toujours."
+    },
+    "expired": "Ce panneau a expiré. Relancez la commande.",
+    "field": {
+      "add": "Ajouter un champ",
+      "description": {
+        "help": "Affiché sous la question, comme ici",
+        "label": "Texte d'aide"
+      },
+      "edit": "Modifier le champ",
+      "id": {
+        "help": "Pour utiliser la réponse dans le nom du fil, avec {{- example}}. Automatique si vide.",
+        "label": "Identifiant"
+      },
+      "name": "Question",
+      "required": "Obligatoire",
+      "type": "Type de réponse"
+    },
+    "fields": "Champs ({{count}}/{{max}})",
+    "message": "Message",
+    "name": "Titre",
+    "ping": {
+      "off": "Mentionner les rôles : non",
+      "on": "Mentionner les rôles : oui"
+    },
+    "remove": "Supprimer",
+    "roles": {
+      "help": "Ajoutés à chaque ticket",
+      "label": "Rôles"
+    },
+    "save": "Enregistrer",
+    "saved": "✅ [Template]({{- url}}) enregistré.",
+    "threadName": {
+      "help": "Variables comme {{- example}}, ou l'identifiant d'un champ",
+      "label": "Nom du fil"
+    },
+    "title": {
+      "edit": "Modifier le type de ticket",
+      "new": "Nouveau type de ticket"
+    },
+    "unknownVariables": "Aucun champ pour : {{- variables}}"
   }
 }

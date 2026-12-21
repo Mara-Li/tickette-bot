@@ -3,6 +3,7 @@ import moment from "moment";
 
 import { DEFAULT_TEMPLATE_VALUE, type Ticket } from "../interface";
 import { ln } from "../locales";
+import { readTicket } from "./template";
 
 const EMBED_COLOR = 0x2f3136 as const;
 
@@ -13,8 +14,8 @@ const MAX_LABEL_DESCRIPTION = 100;
 const MAX_EMBED_FIELD_VALUE = 1024;
 
 // Helpers
-function isTextChannel(
-	channel: Djs.GuildBasedChannel | null | undefined
+export function isTextChannel(
+	channel: Djs.Channel | null | undefined
 ): channel is Djs.TextChannel {
 	// noinspection SuspiciousTypeOfGuard
 	return !!channel && channel instanceof Djs.TextChannel;
@@ -212,7 +213,7 @@ function buildResponseEmbeds(
 }
 
 export async function createEmbed(
-	interaction: Djs.CommandInteraction,
+	interaction: Djs.CommandInteraction | Djs.ButtonInteraction,
 	ticket: Ticket,
 	messageId: string,
 	channelId: string
@@ -253,11 +254,7 @@ export async function getTemplateByIds(
 	await channel.messages.fetch();
 	const message = await channel.messages.fetch(messageId);
 	if (!message) return;
-	const attachment = message.attachments.first();
-	if (!attachment) return;
-
-	const response = await fetch(attachment.url);
-	return (await response.json()) as Ticket;
+	return await readTicket(message);
 }
 
 export async function createModal(command: Djs.ButtonInteraction, ticket: Ticket) {

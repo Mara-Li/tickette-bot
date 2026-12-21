@@ -1,17 +1,10 @@
 import { embedCommands } from "./editEmbed";
-import { fields } from "./fields";
+import { editTemplate } from "./editTemplate";
 import { create } from "./new";
-import { pingRole } from "./ping";
 import { privateThread } from "./private_thread";
-import { rename } from "./rename";
-import { role } from "./role";
 
-export const commandsList = [
-	fields,
-	create,
-	rename,
-	role,
-	embedCommands,
-	pingRole,
-	privateThread,
-];
+export const slashCommands = [create, embedCommands, privateThread];
+export const messageCommands = [editTemplate];
+
+/** Every command to register on Discord */
+export const commandsList = [...slashCommands, ...messageCommands];

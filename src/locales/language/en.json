@@ -2,21 +2,12 @@
   "common": {
     "channel": "channel",
     "editLabel": "edit",
-    "field": "field",
-    "role": "role",
-    "toggle": "toggle"
+    "field": "field"
   },
   "created": "Ticket created !",
-  "edit": {
-    "field": {
-      "added": "Field {{- field}} added successfully",
-      "edited": "Field {{- field}} edited successfully",
-      "removed": "Field {{- field}} removed successfully"
-    },
-    "role": {
-      "add": "Role {{- role}} added successfully",
-      "remove": "Role {{- role}} removed successfully"
-    }
+  "editTemplate": {
+    "name": "Edit ticket template",
+    "notTemplate": "This message is not a ticket template. Use this command on the message with the `ticket.json` file."
   },
   "embed": {
     "content": {
@@ -66,44 +57,19 @@
     "channel": "Error while editing the template: message not found.You need to use the command in the same channel the template JSON was saved.",
     "field": {
       "exist": "Error while editing the template: the field `{{-field}}` already exist.",
-      "notfound": "Error while editing the template: the field `{{- field}}` was not found.",
+      "invalidId": "The field id can't contain `{` or `}`.",
       "tooMuch": "Error while editing the template: the template has too much fields. You can't have more than 5 fields."
     },
     "footer": "Error while editing the template: the embed footer is not in the good format.",
     "notFound": "The message was not found: you need to use the command in the template's channel.",
-    "role": {
-      "left": "Error while editing the template: you can't remove the last role.",
-      "notInTemplate": "Error while editing the template: the role {{- role}} is not in the template."
-    },
     "textChannel": "This command can only be used in a text channel"
   },
   "field": {
     "channel": "Channel select",
-    "command": {
-      "add": {
-        "description": "Add a field to the template",
-        "name": "add"
-      },
-      "description": "Edit the fields of the template",
-      "edit": {
-        "description": "Edit a field of the template"
-      },
-      "remove": {
-        "description": "Delete a field from the template",
-        "name": "delete"
-      },
-      "title": "fields"
-    },
-    "description": "The field description",
-    "fieldId": "field_id",
-    "id": "The field's id (short/simple). Use it in the thread name with the \"{{value}}\" syntax",
     "mention": "Mentionable select",
-    "name": "The field name",
     "paragraph": "Paragraph",
-    "required": "Is the field required ?",
     "role": "Role select",
     "short": "Short",
-    "type": "The field type in the modal (text or selection type)",
     "user": "User select"
   },
   "messageId": {
@@ -116,31 +82,8 @@
     "ticket": "New ticket"
   },
   "new": {
-    "channel": {
-      "description": "The channel where the ticket will be created"
-    },
     "description": "Create a new template",
-    "embed_content": {
-      "description": "The message in the embed",
-      "name": "embed.content.title"
-    },
-    "name": "new",
-    "role": {
-      "description": "The role of people who need to be added to the template"
-    },
-    "thread_name": {
-      "description": "The thread name. Can use field ids with the syntax \"{{value}}\"",
-      "name": "thread_name"
-    }
-  },
-  "ping": {
-    "description": "Ping role after ticket creation",
-    "success": {
-      "false": "Role(s) won't be mentionned",
-      "true": "The role(s) will be mentionned"
-    },
-    "title": "ping",
-    "toggle": "Mention or not "
+    "name": "new"
   },
   "private_thread": {
     "audit": "Private thread created by {{- user}}.",
@@ -163,20 +106,59 @@
     }
   },
   "reason": "Ticket created by {{- nickname}}",
-  "rename": {
-    "description": "Edit the template of the ticket name",
-    "title": "rename"
-  },
-  "role": {
-    "choice": {
-      "add": "Add",
-      "description": "If you want to add or remove roles",
-      "name": "choice",
-      "remove": "Remove"
+  "wizard": {
+    "cancel": "Cancel",
+    "cancelled": "Cancelled, nothing was saved.",
+    "channel": {
+      "help": "Where the button is sent and the tickets are created",
+      "label": "Channel"
     },
-    "description": "Edit the role of the template",
-    "role": {
-      "description": "The role to add or remove"
-    }
+    "create": "Create",
+    "created": "✅ Ticket type created: [see the message]({{- url}})\nTo edit it: right click on the template message > Apps > Edit ticket template.",
+    "edit": "Edit",
+    "error": {
+      "create": "The ticket type could not be created. Check that I can see the channel and send messages in it.",
+      "pin": "I could not pin the template message: don't delete it, it is needed to open tickets.",
+      "save": "The template could not be saved. Check that the message still exists."
+    },
+    "expired": "This panel has expired. Run the command again.",
+    "field": {
+      "add": "Add a field",
+      "description": {
+        "help": "Shown under the question, like this one",
+        "label": "Help text"
+      },
+      "edit": "Edit the field",
+      "id": {
+        "help": "To use the answer in the thread name, with {{- example}}. Automatic if empty.",
+        "label": "Identifier"
+      },
+      "name": "Question",
+      "required": "Required",
+      "type": "Answer type"
+    },
+    "fields": "Fields ({{count}}/{{max}})",
+    "message": "Message",
+    "name": "Title",
+    "ping": {
+      "off": "Ping roles: no",
+      "on": "Ping roles: yes"
+    },
+    "remove": "Remove",
+    "roles": {
+      "help": "Added to every ticket",
+      "label": "Roles"
+    },
+    "save": "Save",
+    "saved": "✅ [Template]({{- url}}) saved.",
+    "threadName": {
+      "help": "Variables such as {{- example}}, or the identifier of a field",
+      "label": "Thread name"
+    },
+    "title": {
+      "edit": "Edit the ticket type",
+      "new": "New ticket type"
+    },
+    "unknownVariables": "No field for: {{- variables}}"
   }
 }

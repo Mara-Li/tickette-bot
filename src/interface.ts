@@ -15,8 +15,19 @@ import type {
  * - channel: channel select
  * - mention: mention select
  */
-export type TemplateType =
-	"short" | "paragraph" | "user" | "role" | "channel" | "mention";
+export const TEMPLATE_TYPES = [
+	"short",
+	"paragraph",
+	"user",
+	"role",
+	"channel",
+	"mention",
+] as const;
+
+export type TemplateType = (typeof TEMPLATE_TYPES)[number];
+
+/** Discord allows at most 5 components in a modal */
+export const MAX_FIELDS = 5;
 
 export interface TemplateModals {
 	name: string;
@@ -51,6 +62,16 @@ interface TemplateDefaultValue {
 	username: string;
 	display: string;
 }
+
+/** Variables always available in the thread name */
+export const DEFAULT_VARIABLES: (keyof TemplateDefaultValue)[] = [
+	"nickname",
+	"username",
+	"display",
+	"user_id",
+	"date",
+	"time",
+];
 
 export const DEFAULT_TEMPLATE_VALUE = (
 	date: string,

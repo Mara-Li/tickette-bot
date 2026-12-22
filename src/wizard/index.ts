@@ -13,6 +13,7 @@ import {
 	type Ticket,
 } from "../interface";
 import { ln } from "../locales";
+import { isTextChannel } from "../tickets/modals";
 import {
 	defaultPanel,
 	MAX_TEXT,
@@ -70,8 +71,15 @@ export function isWizard(
 	);
 }
 
-export async function startCreation(interaction: Djs.ChatInputCommandInteraction) {
-	await interaction.showModal(generalModal(ln(interaction.locale), interaction.guild));
+/** The template will be saved in the given channel */
+export async function startCreation(
+	interaction: Djs.ChatInputCommandInteraction,
+	templateChannel: Djs.TextChannel
+) {
+	const { guild, locale } = interaction;
+	await interaction.showModal(
+		generalModal(ln(locale), guild, undefined, templateChannel.id)
+	);
 }
 
 export async function startTemplateEdition(
@@ -94,10 +102,11 @@ export async function startPanelEdition(
 
 export async function handleWizard(interaction: WizardInteraction) {
 	const ul = ln(interaction.locale);
-	if (interaction.isModalSubmit() && interaction.customId === ID.new) {
+	if (interaction.isModalSubmit() && interaction.customId.startsWith(`${ID.new}:`)) {
 		const session: CreateSession = {
 			mode: "create",
 			view: "ticket",
+			templateChannel: interaction.customId.slice(ID.new.length + 1),
 			ticket: { fields: [], roles: [], threadName: "", ping: false },
 			panel: defaultPanel("", ul("modal.button")),
 		};
@@ -342,14 +351,17 @@ async function resendPanel(
 	return ul("wizard.panel.sent", { url });
 }
 
-/** Save the template in the current channel, then send the button in the chosen one */
+/** Save the template in its channel, then send the button in the chosen one */
 async function createTicket(
 	interaction: Djs.ButtonInteraction,
-	{ ticket, panel }: CreateSession,
+	{ ticket, panel, templateChannel }: CreateSession,
 	ul: Translation
 ) {
 	if (!interaction.guild) throw new Error("Not in a guild");
-	const template = await interaction.followUp({
+	const channel = interaction.guild.channels.cache.get(templateChannel);
+	if (!isTextChannel(channel))
+		throw new Error(`Channel ${templateChannel} is not a text channel`);
+	const template = await channel.send({
 		content: templateContent(panel.title),
 		files: createFile(ticket),
 		allowedMentions: { parse: [] },
@@ -357,15 +369,15 @@ async function createTicket(
 	let message: Djs.Message;
 	try {
 		message = await sendPanel(interaction.guild, panel, {
-			channelId: interaction.channelId,
+			channelId: template.channelId,
 			messageId: template.id,
 		});
 	} catch (error) {
 		// Without its button, the template is useless
-		await interaction.deleteReply(template);
+		await template.delete();
 		throw error;
 	}
-	const result = ul("wizard.created", { url: message.url });
+	const result = ul("wizard.created", { url: message.url, template: template.url });
 	try {
 		await template.pin();
 	} catch (error) {

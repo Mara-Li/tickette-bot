@@ -28,7 +28,8 @@ const MAX_SELECTED_ROLES = 25;
 export function generalModal(
 	ul: Translation,
 	guild: Djs.Guild | null,
-	session?: TicketSession
+	session?: TicketSession,
+	templateChannel?: string
 ) {
 	const ticket = session?.ticket;
 	const panel = session?.panel;
@@ -50,7 +51,7 @@ export function generalModal(
 				.setDefaultRoles(roles.slice(0, MAX_SELECTED_ROLES))
 		);
 	const modal = new Djs.ModalBuilder()
-		.setCustomId(ticket ? ID.general : ID.new)
+		.setCustomId(ticket ? ID.general : `${ID.new}:${templateChannel}`)
 		.setTitle(ul(isEdition ? "wizard.title.edit" : "wizard.title.new"));
 	if (isEdition) return modal.addLabelComponents(threadName, rolesLabel);
 
@@ -142,6 +143,8 @@ export function ticketView(ul: Translation, session: TicketSession) {
 	];
 	if (panel.channel)
 		infos.push(`**${ul("wizard.channel.label")}** : <#${panel.channel}>`);
+	if (mode === "create")
+		infos.push(`**${ul("wizard.templateChannel")}** : <#${session.templateChannel}>`);
 	const unknown = unknownVariables(ticket);
 	if (unknown.length)
 		infos.push(

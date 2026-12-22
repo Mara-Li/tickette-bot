@@ -15,6 +15,7 @@
       "invalidId": "The field id can't contain `{` or `}`.",
       "tooMuch": "Error while editing the template: the template has too much fields. You can't have more than 5 fields."
     },
+    "templateChannel": "I can't save the template in {{- channel}}. I must be able to see the channel and its history, send messages and attach files.",
     "textChannel": "This command can only be used in a text channel"
   },
   "field": {
@@ -32,7 +33,11 @@
   },
   "new": {
     "description": "Create a new template",
-    "name": "new"
+    "name": "new",
+    "templateChannel": {
+      "description": "Where to save the template, the file needed to open the tickets (default: this channel)",
+      "name": "template_channel"
+    }
   },
   "private_thread": {
     "audit": "Private thread created by {{- user}}.",
@@ -60,11 +65,11 @@
     "cancel": "Cancel",
     "cancelled": "Cancelled, nothing was saved.",
     "channel": {
-      "help": "Where the button is sent and the tickets are created",
-      "label": "Channel"
+      "help": "The message with the button is sent here. Each ticket is a private thread of this channel.",
+      "label": "Ticket channel"
     },
     "create": "Create",
-    "created": "✅ Ticket type created: [see the message]({{- url}})\nTo edit it: right click > Apps > Edit ticket, on this message for its look, or on the template for the fields, roles and thread name.",
+    "created": "✅ Ticket type created: [see the message]({{- url}})\nTo edit it: right click > Apps > Edit ticket, on this message for its look, or on the [template]({{- template}}) for the fields, roles and thread name.",
     "edit": "Edit",
     "error": {
       "pin": "I could not pin the template message: don't delete it, it is needed to open tickets.",
@@ -149,6 +154,7 @@
     "save": "Save",
     "saved": "✅ [Template]({{- url}}) saved.",
     "send": "Send",
+    "templateChannel": "Template channel",
     "threadName": {
       "help": "Variables such as {{- example}}, or the identifier of a field",
       "label": "Thread name"

@@ -15,6 +15,7 @@
       "invalidId": "L'identifiant du champ ne peut pas contenir `{` ou `}`.",
       "tooMuch": "Erreur lors de l'édition du template : le template a trop de champs. Vous ne pouvez pas avoir plus de 5 champs."
     },
+    "templateChannel": "Je ne peux pas enregistrer le template dans {{- channel}}. Je dois pouvoir voir le salon et son historique, envoyer des messages et joindre des fichiers.",
     "textChannel": "Cette commande ne peut être utilisée que dans un channel."
   },
   "field": {
@@ -32,7 +33,11 @@
   },
   "new": {
     "description": "Créer une nouvelle template",
-    "name": "nouveau"
+    "name": "nouveau",
+    "templateChannel": {
+      "description": "Où enregistrer le template, le fichier nécessaire pour ouvrir les tickets (défaut : ce salon)",
+      "name": "salon_template"
+    }
   },
   "private_thread": {
     "audit": "Fil créé par {{- user}}.",
@@ -60,11 +65,11 @@
     "cancel": "Annuler",
     "cancelled": "Annulé, rien n'a été enregistré.",
     "channel": {
-      "help": "Où le bouton est envoyé et où les tickets sont créés",
-      "label": "Salon"
+      "help": "Le message avec le bouton y sera envoyé. Chaque ticket sera un fil privé de ce salon.",
+      "label": "Salon des tickets"
     },
     "create": "Créer",
-    "created": "✅ Type de ticket créé : [voir le message]({{- url}})\nPour le modifier : clic droit > Applications > Modifier le ticket, sur ce message pour son apparence, ou sur le template pour les champs, les rôles et le nom du fil.",
+    "created": "✅ Type de ticket créé : [voir le message]({{- url}})\nPour le modifier : clic droit > Applications > Modifier le ticket, sur ce message pour son apparence, ou sur le [template]({{- template}}) pour les champs, les rôles et le nom du fil.",
     "edit": "Modifier",
     "error": {
       "pin": "Je n'ai pas pu épingler le message du template : ne le supprimez pas, il est nécessaire pour ouvrir les tickets.",
@@ -149,6 +154,7 @@
     "save": "Enregistrer",
     "saved": "✅ [Template]({{- url}}) enregistré.",
     "send": "Envoyer",
+    "templateChannel": "Salon du template",
     "threadName": {
       "help": "Variables comme {{- example}}, ou l'identifiant d'un champ",
       "label": "Nom du fil"

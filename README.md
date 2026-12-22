@@ -85,14 +85,18 @@ You can use these pre-defined variables in your thread name template without cre
 
 ## Important Notes
 
-- **Template Storage**: Templates are saved as JSON files pinned in the channel where you run `/new`. Don't delete these messages: the ticket buttons need them
+- **Template Storage**: Templates are saved as JSON files pinned in the channel where you run `/new`, or in the one you choose with `template_channel`. Don't delete these messages: the ticket buttons need them
 - **No Message ID**: To edit something, right-click on its message, then **Apps > Edit ticket**. On mobile, long-press the message
 
 ---
 
 ## `/new` - Create a New Ticket Type
 
-The command has no parameter: it opens a form, then a panel only you can see.
+The command opens a form, then a panel only you can see.
+
+| Parameter          | Required | Description                                                                 |
+|--------------------|----------|-----------------------------------------------------------------------------|
+| `template_channel` | ❌ No     | Where the template is saved, such as a private channel (default: this channel) |
 
 1. **Fill in the form**
 
@@ -102,7 +106,7 @@ The command has no parameter: it opens a form, then a panel only you can see.
    | Message     | The content of the public message                                 |
    | Thread name | Template for thread names (use variables like `{{nickname}}`)     |
    | Roles       | Role(s) added to every ticket                                     |
-   | Channel     | Where the ticket button will be posted and threads created        |
+   | Ticket channel | Where the message with the button is sent. Each ticket is a private thread of this channel |
 
 2. **Complete the ticket type from the panel**
    - **Edit** the general information, or any field
@@ -110,7 +114,7 @@ The command has no parameter: it opens a form, then a panel only you can see.
    - Choose if the roles are **pinged** when a ticket is created
    - Change the **look of the message**, with a live preview (see [the options](#on-the-public-message))
    - The panel warns you when the thread name uses a variable that no field defines
-3. **Click on "Create"**: the template is saved and pinned in the current channel, and the ticket button is sent in the chosen one
+3. **Click on "Create"**: the template is saved and pinned in its channel, and the message with the button is sent in the ticket channel
 
 > [!note]
 > Nothing is saved before you click on "Create". The panel expires after one hour without activity, or if the bot restarts.

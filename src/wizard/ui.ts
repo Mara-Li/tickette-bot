@@ -23,6 +23,8 @@ interface BaseSession {
 export interface CreateSession extends BaseSession {
 	mode: "create";
 	ticket: Ticket;
+	/** Id of the channel where the template will be saved */
+	templateChannel: string;
 }
 
 /** Edition of a template. The panel is only used to send the public message again */
@@ -41,7 +43,10 @@ export interface PanelSession extends BaseSession {
 export type TicketSession = CreateSession | TemplateSession;
 export type Session = TicketSession | PanelSession;
 
-/** Custom ids of the wizard. "edit", "remove" and "field" are followed by the field index */
+/**
+ * Custom ids of the wizard. "edit", "remove" and "field" are followed by the field index,
+ * and "new" by the id of the channel of the template
+ */
 export const ID = {
 	new: "wizard:new",
 	general: "wizard:general",

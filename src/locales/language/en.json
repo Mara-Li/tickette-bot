@@ -8,15 +8,15 @@
     "notTicket": "This message is neither a ticket template (with the `ticket.json` file), nor a message with the button to create a ticket."
   },
   "error": {
-    "administrator": "Please contact an administrator of the server.",
-    "attachment": "Error while editing the template: the message has no attachment.",
     "field": {
       "exist": "Error while editing the template: the field `{{-field}}` already exist.",
       "invalidId": "The field id can't contain `{` or `}`.",
       "tooMuch": "Error while editing the template: the template has too much fields. You can't have more than 5 fields."
     },
+    "template": "This ticket type no longer exists: its template was deleted.",
     "templateChannel": "I can't save the template in {{- channel}}. I must be able to see the channel and its history, send messages and attach files.",
-    "textChannel": "This command can only be used in a text channel"
+    "textChannel": "This command can only be used in a text channel",
+    "unknown": "Something went wrong. Please try again, or contact an administrator of the server."
   },
   "field": {
     "channel": "Channel select",
@@ -41,7 +41,7 @@
   },
   "private_thread": {
     "audit": "Private thread created by {{- user}}.",
-    "creating": "Created thread successfully!",
+    "creating": "Private thread created: {{- thread}}",
     "description": "Start a new private thread",
     "invalid": "Invalid channel used",
     "message": {
@@ -53,7 +53,6 @@
       "title": "New private thread"
     },
     "name": "private_thread",
-    "no_response": "No response",
     "thread_name": {
       "description": "Type a name for your thread",
       "name": "name"

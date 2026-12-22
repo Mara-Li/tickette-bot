@@ -8,15 +8,15 @@
     "notTicket": "Ce message n'est ni un template de ticket (avec le fichier `ticket.json`), ni un message avec le bouton pour créer un ticket."
   },
   "error": {
-    "administrator": "Merci de contacter un administrateur du serveur.",
-    "attachment": "Erreur lors de l'édition du template : le message n'a pas de fichier joint.",
     "field": {
       "exist": "Erreur lors de l'édition du template : le champ `{{- field}}` existe déjà.",
       "invalidId": "L'identifiant du champ ne peut pas contenir `{` ou `}`.",
       "tooMuch": "Erreur lors de l'édition du template : le template a trop de champs. Vous ne pouvez pas avoir plus de 5 champs."
     },
+    "template": "Ce type de ticket n'existe plus : son template a été supprimé.",
     "templateChannel": "Je ne peux pas enregistrer le template dans {{- channel}}. Je dois pouvoir voir le salon et son historique, envoyer des messages et joindre des fichiers.",
-    "textChannel": "Cette commande ne peut être utilisée que dans un channel."
+    "textChannel": "Cette commande ne peut être utilisée que dans un channel.",
+    "unknown": "Une erreur est survenue. Réessayez, ou contactez un administrateur du serveur."
   },
   "field": {
     "channel": "Sélection de salon",
@@ -41,7 +41,7 @@
   },
   "private_thread": {
     "audit": "Fil créé par {{- user}}.",
-    "creating": "Le fil a bien été créé !",
+    "creating": "Le fil privé a été créé : {{- thread}}",
     "description": "Démarrer un nouveau fil privé",
     "invalid": "Channel invalid utilisé",
     "message": {
@@ -53,7 +53,6 @@
       "title": "Nouveau fil privé"
     },
     "name": "private_thread",
-    "no_response": "Aucune réponse",
     "thread_name": {
       "description": "Saisis un nom pour ton fil",
       "name": "name"

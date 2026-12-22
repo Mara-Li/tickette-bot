@@ -3,9 +3,16 @@
  * @desc Read and save the template of a ticket.
  * There is no database: the template is a JSON file attached to a message of the bot.
  */
-import type { Message } from "discord.js";
+import {
+	DiscordAPIError,
+	type Guild,
+	type Message,
+	RESTJSONErrorCodes,
+} from "discord.js";
 
 import type { Ticket } from "../interface";
+import { isTextChannel } from "../utils/channel";
+import type { TemplateRef } from "./panel";
 
 const TEMPLATE_FILE = "ticket.json";
 const TEMPLATE_PREFIX = "__Template__ : ";
@@ -42,4 +49,30 @@ export async function readTicket(message: Message): Promise<Ticket | undefined> 
 	if (!attachment) return;
 	const response = await fetch(attachment.url);
 	return (await response.json()) as Ticket;
+}
+
+/** The template message, or undefined if it was deleted */
+export async function fetchTemplate(
+	{ channelId, messageId }: TemplateRef,
+	guild: Guild
+): Promise<Message<true> | undefined> {
+	const channel = guild.channels.cache.get(channelId);
+	if (!isTextChannel(channel)) return;
+	try {
+		// Never from the cache: the url of the file expires
+		const message = await channel.messages.fetch({ message: messageId, force: true });
+		return isTemplate(message) ? message : undefined;
+	} catch (error) {
+		if (
+			error instanceof DiscordAPIError &&
+			error.code === RESTJSONErrorCodes.UnknownMessage
+		)
+			return;
+		throw error;
+	}
+}
+
+export async function fetchTicket(ref: TemplateRef, guild: Guild) {
+	const message = await fetchTemplate(ref, guild);
+	return message && (await readTicket(message));
 }

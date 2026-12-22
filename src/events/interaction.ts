@@ -8,8 +8,9 @@ import {
 
 import { messageCommands, slashCommands } from "../commands";
 import { ln } from "../locales";
-import { createModal, createThread, getTemplateByIds } from "../tickets/modals";
+import { createModal, createThread } from "../tickets/modals";
 import { OPEN_TICKET, templateRef } from "../tickets/panel";
+import { fetchTicket } from "../tickets/template";
 import { handleWizard, isWizard } from "../wizard";
 
 async function executeCommand(
@@ -21,53 +22,46 @@ async function executeCommand(
 	else await messageCommands.find((cmd) => cmd.data.name === name)?.execute(interaction);
 }
 
+async function handleInteraction(interaction: BaseInteraction) {
+	if (interaction.isChatInputCommand() || interaction.isMessageContextMenuCommand())
+		await executeCommand(interaction);
+	else if (isWizard(interaction)) await handleWizard(interaction);
+	else if (interaction.isButton() && interaction.customId.startsWith(OPEN_TICKET)) {
+		const ref = templateRef(interaction.message);
+		if (!ref || !interaction.guild) return;
+		const ticket = await fetchTicket(ref, interaction.guild);
+		if (!ticket)
+			await interaction.reply({
+				content: ln(interaction.locale)("error.template"),
+				flags: MessageFlags.Ephemeral,
+			});
+		else if (ticket.fields.length === 0) await createThread(ref, interaction);
+		else await createModal(interaction, ticket);
+	} else if (interaction.isModalSubmit() && interaction.customId === "ticket") {
+		if (!interaction.guild || !interaction.channel) return;
+		const ref = interaction.message && templateRef(interaction.message);
+		if (ref) await createThread(ref, interaction);
+	}
+}
+
+/** Without answer, the user would only see that the interaction failed */
+async function replyError(interaction: BaseInteraction) {
+	if (!interaction.isRepliable()) return;
+	const options = {
+		content: `❌ ${ln(interaction.locale)("error.unknown")}`,
+		flags: MessageFlags.Ephemeral,
+	} as const;
+	if (interaction.deferred || interaction.replied) await interaction.followUp(options);
+	else await interaction.reply(options);
+}
+
 export default (client: Client): void => {
 	client.on("interactionCreate", async (interaction: BaseInteraction) => {
-		if (interaction.isChatInputCommand() || interaction.isMessageContextMenuCommand()) {
-			try {
-				await executeCommand(interaction);
-			} catch (error) {
-				console.log(error);
-			}
-		} else if (isWizard(interaction)) {
-			try {
-				await handleWizard(interaction);
-			} catch (error) {
-				console.log(error);
-			}
-		} else if (interaction.isButton() && interaction.customId.startsWith(OPEN_TICKET)) {
-			try {
-				const ref = templateRef(interaction.message);
-				if (!ref || !interaction.guild) return;
-				const ticket = await getTemplateByIds(ref, interaction.guild);
-				const lg = ln(interaction.locale);
-
-				if (!ticket) {
-					//without template, the message is useless
-					await interaction.message.delete();
-					await interaction.reply({
-						content: `${lg("error.attachment")}\n${lg("error.administrator")}`,
-						flags: MessageFlags.Ephemeral,
-					});
-					return;
-				}
-				if (!interaction.channel) return;
-				// create modal !
-				if (ticket.fields.length === 0) {
-					await createThread(ref, interaction);
-					return;
-				}
-				await createModal(interaction, ticket);
-			} catch (error) {
-				console.log(error);
-			}
-		} else if (interaction.isModalSubmit() && interaction.customId === "ticket") {
-			if (!interaction.guild || !interaction.channel) return;
-			if (interaction.channel.isDMBased()) return;
-			const ref = interaction.message && templateRef(interaction.message);
-			if (!ref) return;
-			await createThread(ref, interaction);
-			return;
+		try {
+			await handleInteraction(interaction);
+		} catch (error) {
+			console.error(error);
+			await replyError(interaction).catch(console.error);
 		}
 	});
 };

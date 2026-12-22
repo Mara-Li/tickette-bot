@@ -8,7 +8,7 @@ import {
 
 import { cmdLn, ln } from "../locales";
 import i18next from "../locales/init";
-import { isTextChannel } from "../tickets/modals";
+import { isTextChannel } from "../utils/channel";
 import { startCreation } from "../wizard";
 
 const t = i18next.getFixedT("en");

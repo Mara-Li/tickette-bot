@@ -13,7 +13,6 @@ import {
 	type Ticket,
 } from "../interface";
 import { ln } from "../locales";
-import { isTextChannel } from "../tickets/modals";
 import {
 	defaultPanel,
 	MAX_TEXT,
@@ -22,6 +21,7 @@ import {
 	updatePanel,
 } from "../tickets/panel";
 import { createFile, templateContent, templateName } from "../tickets/template";
+import { isTextChannel } from "../utils/channel";
 import {
 	buttonModal,
 	contentModal,

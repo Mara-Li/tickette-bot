@@ -230,6 +230,19 @@ After running this command, a modal will open where you can select which users o
 
 ---
 
+## Development
+
+```bash
+bun install
+bun run dev        # start the bot, and restart it on each change
+bun run test       # run the tests once (test:watch to keep them running)
+bun run typecheck  # check the types of the bot and of the tests
+```
+
+The tests use [Vitest](https://vitest.dev). They run the real bot with a fake Discord API (`tests/helpers`), so they need neither a token nor a server.
+
+---
+
 ## Need Help?
 
 If you encounter issues or have questions:

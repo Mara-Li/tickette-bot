@@ -15,6 +15,9 @@
 		"dev": "tsx watch src/index.ts",
 		"dev:prod": "cross-env ENV=production tsx watch src/index.ts",
 		"lint:fix": "biome format --write src/",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"typecheck": "tsc --noEmit && tsc -p tests",
 		"release": "commit-and-tag-version"
 	},
 	"keywords": [],
@@ -31,7 +34,8 @@
 	},
 	"devDependencies": {
 		"cross-env": "^10.1.0",
-		"tsx": "^4.23.16"
+		"tsx": "^4.23.16",
+		"vitest": "^5.1.2"
 	},
 	"trustedDependencies": [
 		"@biomejs/biome"

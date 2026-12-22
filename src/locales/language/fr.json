@@ -1,68 +1,20 @@
 {
   "common": {
-    "channel": "channel",
-    "editLabel": "modifier",
     "field": "champs"
   },
   "created": "Ticket créé !",
-  "editTemplate": {
-    "name": "Modifier le template",
-    "notTemplate": "Ce message n'est pas un template de ticket. Utilisez cette commande sur le message contenant le fichier `ticket.json`."
-  },
-  "embed": {
-    "content": {
-      "description": "Le contenu de l'embed",
-      "title": "description"
-    },
-    "description": "Modifier ou renvoyer l'embed pour la création de ticket",
-    "edit": {
-      "channel": {
-        "description": "Le channel où l'embed peut être renvoyé (supprimera l'ancien)"
-      },
-      "color": {
-        "description": "La couleur de l'embed. Accepte des valeurs hexadecimal, rgb ou un nom de couleur",
-        "name": "couleur"
-      },
-      "description": "Modifier l'embed pour la création de ticket",
-      "error": {
-        "invalidColor": "La couleur n'est pas valide. Merci d'utiliser une valeur hexadécimal, un [nom de couleur depuis cette liste](https://old.discordjs.dev/#/docs/discord.js/main/typedef/Colors) ou une valeur rgb.",
-        "noEmbed": "Le message n'a pas d'embed.",
-        "notMine": "Je ne peux modifier que mes propres messages."
-      },
-      "success": {
-        "jump": "Embed modifié.\n[Cliquez ici pour voir le message]({{- url}})",
-        "simple": "Embed modifié."
-      },
-      "thumbnail": {
-        "description": "L'image à ajouter à l'embed",
-        "name": "thumbnail"
-      }
-    },
-    "name": "embed",
-    "resend": {
-      "channel": "Le channel où l'embed doit être re-créé",
-      "description": "Recréer l'embed dans un channel depuis la template",
-      "error": {
-        "notSend": "Le message n'a pas été envoyé pour une raison inconnue."
-      },
-      "name": "recréé"
-    },
-    "title": {
-      "description": "Le titre de l'embed",
-      "title": "titre"
-    }
+  "editTicket": {
+    "name": "Modifier le ticket",
+    "notTicket": "Ce message n'est ni un template de ticket (avec le fichier `ticket.json`), ni un message avec le bouton pour créer un ticket."
   },
   "error": {
     "administrator": "Merci de contacter un administrateur du serveur.",
     "attachment": "Erreur lors de l'édition du template : le message n'a pas de fichier joint.",
-    "channel": "Erreur lors de l'édition du template : message non trouvé. Vous devez utiliser la commande dans le même channel que le JSON du template.",
     "field": {
       "exist": "Erreur lors de l'édition du template : le champ `{{- field}}` existe déjà.",
       "invalidId": "L'identifiant du champ ne peut pas contenir `{` ou `}`.",
       "tooMuch": "Erreur lors de l'édition du template : le template a trop de champs. Vous ne pouvez pas avoir plus de 5 champs."
     },
-    "footer": "Erreur lors de l'édition du template : le footer de l'embed n'a pas le bon format.",
-    "notFound": "Le message n'a pas été trouvé : vous devez utiliser la commande dans le même channel que l'embed.",
     "textChannel": "Cette commande ne peut être utilisée que dans un channel."
   },
   "field": {
@@ -72,10 +24,6 @@
     "role": "Sélection de rôle",
     "short": "Court",
     "user": "Sélection d'utilisateur"
-  },
-  "messageId": {
-    "description": "L'ID du message de l'embed. Vous devez utiliser la commande dans le même channel que l'embed.",
-    "title": "message_id"
   },
   "modal": {
     "button": "Créer un ticket",
@@ -108,6 +56,7 @@
   },
   "reason": "Ticket créé par {{- nickname}}",
   "wizard": {
+    "back": "Retour",
     "cancel": "Annuler",
     "cancelled": "Annulé, rien n'a été enregistré.",
     "channel": {
@@ -115,12 +64,12 @@
       "label": "Salon"
     },
     "create": "Créer",
-    "created": "✅ Type de ticket créé : [voir le message]({{- url}})\nPour le modifier : clic droit sur le message du template > Applications > Modifier le template.",
+    "created": "✅ Type de ticket créé : [voir le message]({{- url}})\nPour le modifier : clic droit > Applications > Modifier le ticket, sur ce message pour son apparence, ou sur le template pour les champs, les rôles et le nom du fil.",
     "edit": "Modifier",
     "error": {
-      "create": "Le type de ticket n'a pas pu être créé. Vérifiez que je peux voir le salon et y envoyer des messages.",
       "pin": "Je n'ai pas pu épingler le message du template : ne le supprimez pas, il est nécessaire pour ouvrir les tickets.",
-      "save": "Le template n'a pas pu être enregistré. Vérifiez que le message existe toujours."
+      "save": "Le template n'a pas pu être enregistré. Vérifiez que le message existe toujours.",
+      "send": "Le message n'a pas pu être envoyé. Vérifiez que je peux voir le salon, y envoyer des messages, et que les images sont toujours disponibles."
     },
     "expired": "Ce panneau a expiré. Relancez la commande.",
     "field": {
@@ -141,6 +90,53 @@
     "fields": "Champs ({{count}}/{{max}})",
     "message": "Message",
     "name": "Titre",
+    "panel": {
+      "button": "Bouton",
+      "color": {
+        "help": "#FF5733, (255, 87, 51) ou un nom en anglais comme Red. Vide pour aucune.",
+        "label": "Couleur"
+      },
+      "content": "Texte",
+      "emoji": {
+        "help": "Un emoji standard, ou le nom d'un emoji de ce serveur",
+        "label": "Emoji"
+      },
+      "error": {
+        "channel": "Choisissez le salon du message, avec le bouton « Texte ».",
+        "color": "La couleur n'est pas valide : utilisez `#FF5733`, `(255, 87, 51)` ou un nom en anglais comme `Red`.",
+        "emoji": "Cet emoji n'a pas été trouvé : utilisez un emoji standard, ou un emoji de ce serveur.",
+        "image": "Cette image ne peut pas être utilisée : il faut une image de moins de 10 Mo.",
+        "refused": "Discord a refusé cette modification, elle n'a pas été appliquée.",
+        "tooLong": "Le message est trop long : {{max}} caractères maximum."
+      },
+      "footer": {
+        "help": "En petit, à la fin du message",
+        "label": "Pied de page"
+      },
+      "image": {
+        "help": "En pleine largeur, sous le message. Vide pour garder l'actuelle.",
+        "label": "Bannière"
+      },
+      "label": "Texte du bouton",
+      "look": "Apparence",
+      "open": "Apparence du message",
+      "preview": "Aperçu",
+      "removeImages": "Images à retirer",
+      "resend": "Renvoyer le message",
+      "saved": "✅ [Message]({{- url}}) modifié.",
+      "sent": "✅ [Message]({{- url}}) envoyé.",
+      "style": {
+        "1": "Bleu",
+        "2": "Gris",
+        "3": "Vert",
+        "4": "Rouge",
+        "label": "Couleur du bouton"
+      },
+      "thumbnail": {
+        "help": "En petit, à côté du message. Vide pour garder l'actuelle.",
+        "label": "Miniature"
+      }
+    },
     "ping": {
       "off": "Mentionner les rôles : non",
       "on": "Mentionner les rôles : oui"
@@ -152,6 +148,7 @@
     },
     "save": "Enregistrer",
     "saved": "✅ [Template]({{- url}}) enregistré.",
+    "send": "Envoyer",
     "threadName": {
       "help": "Variables comme {{- example}}, ou l'identifiant d'un champ",
       "label": "Nom du fil"

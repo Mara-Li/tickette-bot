@@ -1,10 +1,4 @@
-import type {
-	ButtonInteraction,
-	GuildMember,
-	Message,
-	ModalSubmitInteraction,
-	TextChannel,
-} from "discord.js";
+import type { ButtonInteraction, GuildMember, ModalSubmitInteraction } from "discord.js";
 
 /**
  * The type of the input field
@@ -37,18 +31,9 @@ export interface TemplateModals {
 	id: string;
 }
 
-export interface ParseLink {
-	channel?: TextChannel;
-	message?: Message;
-	guild: string;
-}
-
 export interface Ticket {
 	fields: TemplateModals[];
-	description?: string;
 	roles: string[]; // role id
-	name?: string;
-	channel?: string;
 	threadName: string;
 	ping?: boolean;
 }

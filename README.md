@@ -86,9 +86,7 @@ You can use these pre-defined variables in your thread name template without cre
 ## Important Notes
 
 - **Template Storage**: Templates are saved as JSON files pinned in the channel where you run `/new`. Don't delete these messages: the ticket buttons need them
-- **Message ID**: The `/embed` commands require a `message_id`. Enable Developer Mode in Discord, right-click the message, and select "Copy Message ID"
-- **Message Link**: You can also use a Discord message link instead of just the ID
-- **Channel Context**: If using only the message ID (not a link), run the command in the same channel as the message
+- **No Message ID**: To edit something, right-click on its message, then **Apps > Edit ticket**. On mobile, long-press the message
 
 ---
 
@@ -100,8 +98,8 @@ The command has no parameter: it opens a form, then a panel only you can see.
 
    | Input       | Description                                                       |
    |-------------|-------------------------------------------------------------------|
-   | Title       | The title shown on the embed                                      |
-   | Message     | The message content in the embed                                  |
+   | Title       | The title of the public message                                   |
+   | Message     | The content of the public message                                 |
    | Thread name | Template for thread names (use variables like `{{nickname}}`)     |
    | Roles       | Role(s) added to every ticket                                     |
    | Channel     | Where the ticket button will be posted and threads created        |
@@ -110,6 +108,7 @@ The command has no parameter: it opens a form, then a panel only you can see.
    - **Edit** the general information, or any field
    - **Add a field** (up to 5), or **remove** one
    - Choose if the roles are **pinged** when a ticket is created
+   - Change the **look of the message**, with a live preview (see [the options](#on-the-public-message))
    - The panel warns you when the thread name uses a variable that no field defines
 3. **Click on "Create"**: the template is saved and pinned in the current channel, and the ticket button is sent in the chosen one
 
@@ -118,73 +117,33 @@ The command has no parameter: it opens a form, then a panel only you can see.
 
 ---
 
-## "Edit ticket template" - Edit a Ticket Type
+## "Edit ticket" - Edit a Ticket Type
 
-Right-click on the template message (the one with the `ticket.json` file), then **Apps > Edit ticket template**. On mobile, long-press the message.
+Right-click on a message, then **Apps > Edit ticket**. What you can edit depends on the message.
 
-The same panel opens, to edit the thread name, the roles, the ping and the fields. Click on "Save" to update the template: the existing ticket buttons use it immediately.
+### On the template
 
-> [!note]
-> The title and message of the embed are not part of the template: use `/embed edit` to change them.
+The template is the message with the `ticket.json` file. The panel of `/new` opens again, to edit the thread name, the roles, the ping and the fields. Click on "Save" to update the template: the existing ticket buttons use it immediately.
 
----
+If the public message was deleted, **"Send the message again"** creates a new one.
 
-## `/embed` - Manage Embed Appearance
+### On the public message
 
-### `/embed edit` - Edit the Embed
+The public message is the one with the button to create a ticket. A preview is updated after each change, and nothing is applied before you click on "Save".
 
-Modifies the appearance of the ticket button embed.
+| Button | Options                                                                              |
+|--------|--------------------------------------------------------------------------------------|
+| Text   | Title, message (max 3500 characters), footer, and channel                            |
+| Look   | Color, thumbnail and banner. The images are uploaded from the form (max 10 MB)       |
+| Button | Text, emoji (standard, or the name of an emoji of the server), and color             |
 
-> [!important]
-> This command must be used in the channel where the embed is located.
-
-#### Parameters
-
-| Parameter     | Required | Description                                                        |
-|---------------|----------|--------------------------------------------------------------------|
-| `message_id`  | ✅ Yes    | ID or link of the **embed message** (not the JSON template)        |
-| `title`       | ❌ No     | New embed title                                                    |
-| `description` | ❌ No     | New embed content                                                  |
-| `color`       | ❌ No     | Hex code (`#FF5733`), RGB (`(255, 87, 51)`), or color name (`Red`) |
-| `thumbnail`   | ❌ No     | Image attachment for the embed thumbnail                           |
-| `channel`     | ❌ No     | Move the embed to a different channel                              |
+The color of the message can be an hexadecimal value (`#FF5733`), an RGB value (`(255, 87, 51)`), or a color name (`Red`).
 
 > [!note]
-> When moving to another channel, the original embed is deleted and recreated in the new location.
+> When you choose another channel, the message is sent there and the original one is deleted.
 
-#### Example Usage
-
-```
-/embed edit
-  message_id: 9876543210
-  color: #00FF00
-  title: "🎫 Open a Support Ticket"
-```
-
----
-
-### `/embed recreate` - Recreate a Deleted Embed
-
-Recreates the ticket button embed if it was accidentally deleted.
-
-#### Parameters
-
-| Parameter     | Required | Description                             |
-|---------------|----------|-----------------------------------------|
-| `channel`     | ✅ Yes    | Channel where to create the embed       |
-| `message_id`  | ✅ Yes    | ID or link of the template JSON message |
-| `title`       | ✅ Yes    | Embed title                             |
-| `description` | ✅ Yes    | Embed content                           |
-
-#### Example Usage
-
-```
-/embed recreate
-  channel: #tickets
-  message_id: 1234567890
-  title: "Support Tickets"
-  description: "Click below to open a ticket"
-```
+> [!note]
+> The embeds sent by the previous versions still work. They are converted to the new format the first time you save them.
 
 ---
 
@@ -231,8 +190,4 @@ After running this command, a modal will open where you can select which users o
 
 If you encounter issues or have questions:
 1. Check that you have the `Manage Channels` permission
-2. Verify you're using the correct message ID
-3. Ensure Developer Mode is enabled in Discord settings
-4. Make sure the bot has appropriate permissions in the channels
-
-The footer of each embed contains the `channel_id` and `message_id` for reference.
+2. Make sure the bot has appropriate permissions in the channels

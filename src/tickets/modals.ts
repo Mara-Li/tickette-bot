@@ -3,6 +3,7 @@ import moment from "moment";
 
 import { DEFAULT_TEMPLATE_VALUE, type Ticket } from "../interface";
 import { ln } from "../locales";
+import type { TemplateRef } from "./panel";
 import { readTicket } from "./template";
 
 const EMBED_COLOR = 0x2f3136 as const;
@@ -19,15 +20,6 @@ export function isTextChannel(
 ): channel is Djs.TextChannel {
 	// noinspection SuspiciousTypeOfGuard
 	return !!channel && channel instanceof Djs.TextChannel;
-}
-
-function parseFooterIds(text?: string): { channelId: string; messageId: string } | null {
-	if (!text) return null;
-	const parts = text.split(" : ");
-	if (parts.length < 2) return null;
-	const [channelId, messageId] = parts;
-	if (!channelId || !messageId) return null;
-	return { channelId, messageId };
 }
 
 function mentionRolesString(roleIds: string[]): string {
@@ -212,40 +204,8 @@ function buildResponseEmbeds(
 	return [response, ...longAnswers];
 }
 
-export async function createEmbed(
-	interaction: Djs.CommandInteraction | Djs.ButtonInteraction,
-	ticket: Ticket,
-	messageId: string,
-	channelId: string
-) {
-	const lg = ln(interaction.locale);
-	const channel: Djs.GuildBasedChannel | Djs.TextChannel | undefined = ticket.channel
-		? interaction.guild?.channels.cache.get(ticket.channel)
-		: (interaction.channel as Djs.GuildBasedChannel);
-	if (!isTextChannel(channel)) return;
-
-	const embed = {
-		title: ticket.name,
-		description: ticket.description,
-		color: EMBED_COLOR,
-		footer: { text: `${channelId} : ${messageId}` },
-	};
-	const createTicket = new Djs.ButtonBuilder()
-		.setCustomId("createTicket")
-		.setLabel(`📝 ${lg("modal.button")}`)
-		.setStyle(Djs.ButtonStyle.Primary);
-
-	return await channel.send({
-		embeds: [embed],
-		components: [
-			new Djs.ActionRowBuilder<Djs.ButtonBuilder>().addComponents(createTicket),
-		],
-	});
-}
-
 export async function getTemplateByIds(
-	messageId: string,
-	channelId: string,
+	{ channelId, messageId }: TemplateRef,
 	guild: Djs.Guild
 ) {
 	await guild.channels.fetch();
@@ -326,24 +286,11 @@ export async function createModal(command: Djs.ButtonInteraction, ticket: Ticket
 }
 
 export async function createThread(
-	sourceEmbed: Djs.Embed,
+	ref: TemplateRef,
 	interaction: Djs.ModalSubmitInteraction | Djs.ButtonInteraction
 ) {
 	const ul = ln(interaction?.guild?.preferredLocale ?? interaction.locale);
-	const ids = parseFooterIds(sourceEmbed?.footer?.text);
-	if (!ids) {
-		await interaction.reply({
-			content: ul("error.footer"),
-			flags: Djs.MessageFlags.Ephemeral,
-		});
-		return;
-	}
-
-	const template = await getTemplateByIds(
-		ids.messageId,
-		ids.channelId,
-		interaction.guild as Djs.Guild
-	);
+	const template = await getTemplateByIds(ref, interaction.guild as Djs.Guild);
 	if (!template) {
 		await interaction.reply({
 			content: ul("error.attachment"),

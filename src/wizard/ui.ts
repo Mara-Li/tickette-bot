@@ -1,0 +1,116 @@
+import * as Djs from "discord.js";
+
+import type { TemplateModals, Ticket } from "../interface";
+import type { ln } from "../locales";
+import type { Panel } from "../tickets/panel";
+
+export type Translation = ReturnType<typeof ln>;
+
+interface BaseSession {
+	/** What the wizard displays: the ticket itself, or its public message */
+	view: "ticket" | "panel";
+	panel: Panel;
+	/** Shown once, on the next display of the wizard */
+	error?: string;
+	info?: string;
+	/** Refused answers, to fill the modal again instead of losing them */
+	rejected?: { target: string; field: TemplateModals };
+	/** The changes are being saved: a second click must be ignored */
+	saving?: boolean;
+}
+
+/** New ticket type */
+export interface CreateSession extends BaseSession {
+	mode: "create";
+	ticket: Ticket;
+}
+
+/** Edition of a template. The panel is only used to send the public message again */
+export interface TemplateSession extends BaseSession {
+	mode: "template";
+	ticket: Ticket;
+	template: Djs.Message;
+}
+
+/** Edition of a public message */
+export interface PanelSession extends BaseSession {
+	mode: "panel";
+	target: Djs.Message<true>;
+}
+
+export type TicketSession = CreateSession | TemplateSession;
+export type Session = TicketSession | PanelSession;
+
+/** Custom ids of the wizard. "edit", "remove" and "field" are followed by the field index */
+export const ID = {
+	new: "wizard:new",
+	general: "wizard:general",
+	add: "wizard:add",
+	edit: "wizard:edit",
+	remove: "wizard:remove",
+	field: "wizard:field",
+	ping: "wizard:ping",
+	view: "wizard:view",
+	content: "wizard:content",
+	look: "wizard:look",
+	button: "wizard:button",
+	send: "wizard:send",
+	save: "wizard:save",
+	cancel: "wizard:cancel",
+} as const;
+
+export function truncate(text: string, max: number) {
+	return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+export function textInput(
+	customId: string,
+	{
+		value,
+		max,
+		style = Djs.TextInputStyle.Short,
+		required = true,
+	}: { value?: string; max: number; style?: Djs.TextInputStyle; required?: boolean }
+) {
+	const input = new Djs.TextInputBuilder()
+		.setCustomId(customId)
+		.setStyle(style)
+		.setMaxLength(max)
+		.setRequired(required);
+	if (value) input.setValue(value.slice(0, max));
+	return input;
+}
+
+export function button(
+	customId: string,
+	label: string,
+	style = Djs.ButtonStyle.Secondary
+) {
+	return new Djs.ButtonBuilder().setCustomId(customId).setLabel(label).setStyle(style);
+}
+
+export function channelLabel(ul: Translation, channel?: string) {
+	return new Djs.LabelBuilder()
+		.setLabel(ul("wizard.channel.label"))
+		.setDescription(ul("wizard.channel.help"))
+		.setChannelSelectMenuComponent((menu) =>
+			menu
+				.setCustomId("channel")
+				.setChannelTypes(Djs.ChannelType.GuildText)
+				.setDefaultChannels(channel ? [channel] : [])
+		);
+}
+
+/** Add the result of the last action to the wizard, if there is one */
+export function addFeedback(container: Djs.ContainerBuilder, { error, info }: Session) {
+	const content = error ? `❌ ${error}` : info;
+	if (content)
+		container.addTextDisplayComponents((text) => text.setContent(truncate(content, 300)));
+}
+
+/** Replace the wizard once it is over */
+export function notice(content: string) {
+	return new Djs.ContainerBuilder().addTextDisplayComponents((text) =>
+		text.setContent(content)
+	);
+}

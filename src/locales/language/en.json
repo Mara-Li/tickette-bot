@@ -1,68 +1,20 @@
 {
   "common": {
-    "channel": "channel",
-    "editLabel": "edit",
     "field": "field"
   },
   "created": "Ticket created !",
-  "editTemplate": {
-    "name": "Edit ticket template",
-    "notTemplate": "This message is not a ticket template. Use this command on the message with the `ticket.json` file."
-  },
-  "embed": {
-    "content": {
-      "description": "Embed's content",
-      "title": "description"
-    },
-    "description": "Edit or resend the embed for the ticket creation",
-    "edit": {
-      "channel": {
-        "description": "The channel where the embed can be resend"
-      },
-      "color": {
-        "description": "Allow to changing the color. Hexadecimal value, rgb value, or via a color name",
-        "name": "color"
-      },
-      "description": "Edit the embed for the ticket creation",
-      "error": {
-        "invalidColor": "The color is not valid. You must use a hexadecimal value, a rgb value (in the format `(1, 2, 3)` or `[1,2,3]`) or [a color name from this list](https://old.discordjs.dev/#/docs/discord.js/main/typedef/Colors)",
-        "noEmbed": "The message has no embed",
-        "notMine": "I can only edit my own messages."
-      },
-      "success": {
-        "jump": "Embed edited.\n[Jump to message]({{- url}})",
-        "simple": "Embed edited"
-      },
-      "thumbnail": {
-        "description": "The image to add to the embed",
-        "name": "thumbnail"
-      }
-    },
-    "name": "embed",
-    "resend": {
-      "channel": "the channel where to recreate the embed",
-      "description": "Recreate the embed from the template",
-      "error": {
-        "notSend": "The message was not send for an unknown reason."
-      },
-      "name": "recreate"
-    },
-    "title": {
-      "description": "Embed's title",
-      "title": "title"
-    }
+  "editTicket": {
+    "name": "Edit ticket",
+    "notTicket": "This message is neither a ticket template (with the `ticket.json` file), nor a message with the button to create a ticket."
   },
   "error": {
     "administrator": "Please contact an administrator of the server.",
     "attachment": "Error while editing the template: the message has no attachment.",
-    "channel": "Error while editing the template: message not found.You need to use the command in the same channel the template JSON was saved.",
     "field": {
       "exist": "Error while editing the template: the field `{{-field}}` already exist.",
       "invalidId": "The field id can't contain `{` or `}`.",
       "tooMuch": "Error while editing the template: the template has too much fields. You can't have more than 5 fields."
     },
-    "footer": "Error while editing the template: the embed footer is not in the good format.",
-    "notFound": "The message was not found: you need to use the command in the template's channel.",
     "textChannel": "This command can only be used in a text channel"
   },
   "field": {
@@ -72,10 +24,6 @@
     "role": "Role select",
     "short": "Short",
     "user": "User select"
-  },
-  "messageId": {
-    "description": "The message ID of the embed. You must use the command in the same channel as the embed.",
-    "title": "message_id"
   },
   "modal": {
     "button": "Create ticket",
@@ -108,6 +56,7 @@
   },
   "reason": "Ticket created by {{- nickname}}",
   "wizard": {
+    "back": "Back",
     "cancel": "Cancel",
     "cancelled": "Cancelled, nothing was saved.",
     "channel": {
@@ -115,12 +64,12 @@
       "label": "Channel"
     },
     "create": "Create",
-    "created": "✅ Ticket type created: [see the message]({{- url}})\nTo edit it: right click on the template message > Apps > Edit ticket template.",
+    "created": "✅ Ticket type created: [see the message]({{- url}})\nTo edit it: right click > Apps > Edit ticket, on this message for its look, or on the template for the fields, roles and thread name.",
     "edit": "Edit",
     "error": {
-      "create": "The ticket type could not be created. Check that I can see the channel and send messages in it.",
       "pin": "I could not pin the template message: don't delete it, it is needed to open tickets.",
-      "save": "The template could not be saved. Check that the message still exists."
+      "save": "The template could not be saved. Check that the message still exists.",
+      "send": "The message could not be sent. Check that I can see the channel, send messages in it, and that the images are still available."
     },
     "expired": "This panel has expired. Run the command again.",
     "field": {
@@ -141,6 +90,53 @@
     "fields": "Fields ({{count}}/{{max}})",
     "message": "Message",
     "name": "Title",
+    "panel": {
+      "button": "Button",
+      "color": {
+        "help": "#FF5733, (255, 87, 51) or a name such as Red. Empty for none.",
+        "label": "Color"
+      },
+      "content": "Text",
+      "emoji": {
+        "help": "A standard emoji, or the name of an emoji of this server",
+        "label": "Emoji"
+      },
+      "error": {
+        "channel": "Choose the channel of the message, with the \"Text\" button.",
+        "color": "The color is not valid: use `#FF5733`, `(255, 87, 51)` or a name such as `Red`.",
+        "emoji": "This emoji was not found: use a standard one, or one of this server.",
+        "image": "This image can't be used: it must be an image under 10 MB.",
+        "refused": "Discord refused this change, it was not applied.",
+        "tooLong": "The message is too long: {{max}} characters maximum."
+      },
+      "footer": {
+        "help": "In small print, at the end of the message",
+        "label": "Footer"
+      },
+      "image": {
+        "help": "In full width, under the message. Empty to keep the current one.",
+        "label": "Banner"
+      },
+      "label": "Text of the button",
+      "look": "Look",
+      "open": "Look of the message",
+      "preview": "Preview",
+      "removeImages": "Images to remove",
+      "resend": "Send the message again",
+      "saved": "✅ [Message]({{- url}}) updated.",
+      "sent": "✅ [Message]({{- url}}) sent.",
+      "style": {
+        "1": "Blue",
+        "2": "Grey",
+        "3": "Green",
+        "4": "Red",
+        "label": "Color of the button"
+      },
+      "thumbnail": {
+        "help": "Small, next to the message. Empty to keep the current one.",
+        "label": "Thumbnail"
+      }
+    },
     "ping": {
       "off": "Ping roles: no",
       "on": "Ping roles: yes"
@@ -152,6 +148,7 @@
     },
     "save": "Save",
     "saved": "✅ [Template]({{- url}}) saved.",
+    "send": "Send",
     "threadName": {
       "help": "Variables such as {{- example}}, or the identifier of a field",
       "label": "Thread name"

@@ -9,6 +9,7 @@ import {
 import { messageCommands, slashCommands } from "../commands";
 import { ln } from "../locales";
 import { createModal, createThread, getTemplateByIds } from "../tickets/modals";
+import { OPEN_TICKET, templateRef } from "../tickets/panel";
 import { handleWizard, isWizard } from "../wizard";
 
 async function executeCommand(
@@ -34,22 +35,15 @@ export default (client: Client): void => {
 			} catch (error) {
 				console.log(error);
 			}
-		} else if (interaction.isButton() && interaction.customId === "createTicket") {
+		} else if (interaction.isButton() && interaction.customId.startsWith(OPEN_TICKET)) {
 			try {
-				const embed = interaction.message.embeds[0];
-				//footer is Ticket ID: <messageId>
-				const messageInfo = embed.footer?.text?.split(" : ");
-				//download the template
-				if (!messageInfo || messageInfo?.length < 2) return;
-				const ticket = await getTemplateByIds(
-					messageInfo[1],
-					messageInfo[0],
-					interaction.guild!
-				);
+				const ref = templateRef(interaction.message);
+				if (!ref || !interaction.guild) return;
+				const ticket = await getTemplateByIds(ref, interaction.guild);
 				const lg = ln(interaction.locale);
 
 				if (!ticket) {
-					//delete embed
+					//without template, the message is useless
 					await interaction.message.delete();
 					await interaction.reply({
 						content: `${lg("error.attachment")}\n${lg("error.administrator")}`,
@@ -57,10 +51,10 @@ export default (client: Client): void => {
 					});
 					return;
 				}
-				if (!interaction.guild || !interaction.channel) return;
+				if (!interaction.channel) return;
 				// create modal !
 				if (ticket.fields.length === 0) {
-					await createThread(embed, interaction);
+					await createThread(ref, interaction);
 					return;
 				}
 				await createModal(interaction, ticket);
@@ -70,9 +64,9 @@ export default (client: Client): void => {
 		} else if (interaction.isModalSubmit() && interaction.customId === "ticket") {
 			if (!interaction.guild || !interaction.channel) return;
 			if (interaction.channel.isDMBased()) return;
-			const embed = interaction.message?.embeds[0];
-			if (!embed) return;
-			await createThread(embed, interaction);
+			const ref = interaction.message && templateRef(interaction.message);
+			if (!ref) return;
+			await createThread(ref, interaction);
 			return;
 		}
 	});

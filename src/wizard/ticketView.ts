@@ -7,68 +7,32 @@ import {
 	type TemplateModals,
 	type Ticket,
 } from "../interface";
-import type { ln } from "../locales";
-
-type Translation = ReturnType<typeof ln>;
-
-export interface Session {
-	ticket: Ticket;
-	/** The template message to update. Not set while creating a new ticket type */
-	message?: Djs.Message;
-	/** Shown once, on the next display of the panel */
-	error?: string;
-	/** Refused answers, to fill the modal again instead of losing them */
-	rejected?: { target: string; field: TemplateModals };
-	/** The ticket is being saved: a second click must be ignored */
-	saving?: boolean;
-}
-
-/** Custom ids of the wizard. "edit", "remove" and "field" are followed by the field index */
-export const ID = {
-	new: "wizard:new",
-	general: "wizard:general",
-	add: "wizard:add",
-	edit: "wizard:edit",
-	remove: "wizard:remove",
-	field: "wizard:field",
-	ping: "wizard:ping",
-	save: "wizard:save",
-	cancel: "wizard:cancel",
-} as const;
+import { MAX_TEXT } from "../tickets/panel";
+import {
+	addFeedback,
+	button,
+	channelLabel,
+	ID,
+	type TicketSession,
+	type Translation,
+	textInput,
+	truncate,
+} from "./ui";
 
 /** Target of the field modal when the field doesn't exist yet */
 export const NEW_FIELD = "new";
 
 const MAX_SELECTED_ROLES = 25;
 
-function truncate(text: string, max: number) {
-	return text.length > max ? `${text.slice(0, max - 1)}…` : text;
-}
-
-function textInput(
-	customId: string,
-	{
-		value,
-		max,
-		style = Djs.TextInputStyle.Short,
-		required = true,
-	}: { value?: string; max: number; style?: Djs.TextInputStyle; required?: boolean }
-) {
-	const input = new Djs.TextInputBuilder()
-		.setCustomId(customId)
-		.setStyle(style)
-		.setMaxLength(max)
-		.setRequired(required);
-	if (value) input.setValue(value.slice(0, max));
-	return input;
-}
-
 /** The title, message and channel aren't saved in the template: only asked on creation */
 export function generalModal(
 	ul: Translation,
 	guild: Djs.Guild | null,
-	{ ticket, message }: Partial<Session> = {}
+	session?: TicketSession
 ) {
+	const ticket = session?.ticket;
+	const panel = session?.panel;
+	const isEdition = session?.mode === "template";
 	const roles = ticket?.roles.filter((id) => guild?.roles.cache.has(id)) ?? [];
 	const threadName = new Djs.LabelBuilder()
 		.setLabel(ul("wizard.threadName.label"))
@@ -87,31 +51,25 @@ export function generalModal(
 		);
 	const modal = new Djs.ModalBuilder()
 		.setCustomId(ticket ? ID.general : ID.new)
-		.setTitle(ul(message ? "wizard.title.edit" : "wizard.title.new"));
-	if (message) return modal.addLabelComponents(threadName, rolesLabel);
+		.setTitle(ul(isEdition ? "wizard.title.edit" : "wizard.title.new"));
+	if (isEdition) return modal.addLabelComponents(threadName, rolesLabel);
 
 	return modal.addLabelComponents(
 		new Djs.LabelBuilder()
 			.setLabel(ul("wizard.name"))
-			.setTextInputComponent(textInput("name", { value: ticket?.name, max: 256 })),
+			.setTextInputComponent(
+				textInput("name", { value: panel?.title, max: MAX_TEXT.title })
+			),
 		new Djs.LabelBuilder().setLabel(ul("wizard.message")).setTextInputComponent(
 			textInput("description", {
-				value: ticket?.description,
-				max: 4000,
+				value: panel?.description,
+				max: MAX_TEXT.description,
 				style: Djs.TextInputStyle.Paragraph,
 			})
 		),
 		threadName,
 		rolesLabel,
-		new Djs.LabelBuilder()
-			.setLabel(ul("wizard.channel.label"))
-			.setDescription(ul("wizard.channel.help"))
-			.setChannelSelectMenuComponent((menu) =>
-				menu
-					.setCustomId("channel")
-					.setChannelTypes(Djs.ChannelType.GuildText)
-					.setDefaultChannels(ticket?.channel ? [ticket.channel] : [])
-			)
+		channelLabel(ul, panel?.channel)
 	);
 }
 
@@ -170,14 +128,11 @@ function unknownVariables(ticket: Ticket) {
 		.map(([variable]) => variable);
 }
 
-function button(customId: string, label: string, style = Djs.ButtonStyle.Secondary) {
-	return new Djs.ButtonBuilder().setCustomId(customId).setLabel(label).setStyle(style);
-}
-
-export function panel(ul: Translation, { ticket, message, error }: Session) {
+export function ticketView(ul: Translation, session: TicketSession) {
+	const { ticket, panel, mode } = session;
 	// The texts of a message can't exceed 4000 characters in total
-	const heading = [`## ${truncate(ticket.name || "Ticket", 256)}`];
-	if (ticket.description) heading.push(truncate(ticket.description, 1000));
+	const heading = [`## ${truncate(panel.title || "Ticket", MAX_TEXT.title)}`];
+	if (panel.description) heading.push(truncate(panel.description, 1000));
 	const infos = [
 		`**${ul("wizard.threadName.label")}** : \`${truncate(ticket.threadName, 200)}\``,
 		`**${ul("wizard.roles.label")}** : ${ticket.roles
@@ -185,8 +140,8 @@ export function panel(ul: Translation, { ticket, message, error }: Session) {
 			.map((id) => `<@&${id}>`)
 			.join(" ")}`,
 	];
-	if (ticket.channel)
-		infos.push(`**${ul("wizard.channel.label")}** : <#${ticket.channel}>`);
+	if (panel.channel)
+		infos.push(`**${ul("wizard.channel.label")}** : <#${panel.channel}>`);
 	const unknown = unknownVariables(ticket);
 	if (unknown.length)
 		infos.push(
@@ -223,7 +178,7 @@ export function panel(ul: Translation, { ticket, message, error }: Session) {
 	});
 
 	container.addSeparatorComponents((separator) => separator);
-	if (error) container.addTextDisplayComponents((text) => text.setContent(`❌ ${error}`));
+	addFeedback(container, session);
 	container.addActionRowComponents<Djs.ButtonBuilder>((row) =>
 		row.addComponents(
 			button(ID.add, ul("wizard.field.add"), Djs.ButtonStyle.Primary).setDisabled(
@@ -231,19 +186,16 @@ export function panel(ul: Translation, { ticket, message, error }: Session) {
 			),
 			button(ID.ping, ul(ticket.ping ? "wizard.ping.on" : "wizard.ping.off")),
 			button(
+				ID.view,
+				ul(mode === "create" ? "wizard.panel.open" : "wizard.panel.resend")
+			),
+			button(
 				ID.save,
-				ul(message ? "wizard.save" : "wizard.create"),
+				ul(mode === "create" ? "wizard.create" : "wizard.save"),
 				Djs.ButtonStyle.Success
 			),
 			button(ID.cancel, ul("wizard.cancel"), Djs.ButtonStyle.Danger)
 		)
 	);
 	return container;
-}
-
-/** Replace the panel once the wizard is over */
-export function notice(content: string) {
-	return new Djs.ContainerBuilder().addTextDisplayComponents((text) =>
-		text.setContent(content)
-	);
 }

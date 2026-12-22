@@ -1,7 +1,7 @@
 /**
  * @module wizard
- * @desc Create or edit a ticket type from an ephemeral panel.
- * A modal can't be opened from another one, so everything starts from the panel.
+ * @desc Create or edit a ticket type, and its public message, from an ephemeral message.
+ * A modal can't be opened from another one, so everything starts from this message.
  * The draft stays in memory until it is saved: it is lost if the bot restarts.
  */
 import * as Djs from "discord.js";
@@ -13,23 +13,39 @@ import {
 	type Ticket,
 } from "../interface";
 import { ln } from "../locales";
-import { createEmbed } from "../tickets/modals";
+import {
+	defaultPanel,
+	MAX_TEXT,
+	readPanel,
+	sendPanel,
+	updatePanel,
+} from "../tickets/panel";
 import { createFile, templateContent, templateName } from "../tickets/template";
 import {
-	fieldModal,
-	generalModal,
+	buttonModal,
+	contentModal,
+	lookModal,
+	panelView,
+	readButton,
+	readContent,
+	readLook,
+} from "./panelView";
+import { fieldModal, generalModal, NEW_FIELD, ticketView } from "./ticketView";
+import {
+	type CreateSession,
 	ID,
-	NEW_FIELD,
 	notice,
-	panel,
 	type Session,
-} from "./components";
+	type TemplateSession,
+	type TicketSession,
+	type Translation,
+} from "./ui";
 
 type WizardInteraction = Djs.ButtonInteraction | Djs.ModalSubmitInteraction;
 
 const SESSION_DURATION = 60 * 60 * 1000;
 
-/** Sessions by id of their panel message */
+/** Sessions by id of their wizard message */
 const sessions = new Map<string, Session>();
 const timers = new Map<string, NodeJS.Timeout>();
 
@@ -58,28 +74,42 @@ export async function startCreation(interaction: Djs.ChatInputCommandInteraction
 	await interaction.showModal(generalModal(ln(interaction.locale), interaction.guild));
 }
 
-export async function startEdition(
+export async function startTemplateEdition(
 	interaction: Djs.MessageContextMenuCommandInteraction,
+	template: Djs.Message,
 	ticket: Ticket
 ) {
-	const message = interaction.targetMessage;
-	ticket.name = templateName(message);
-	await openPanel(interaction, { ticket, message });
+	const ul = ln(interaction.locale);
+	const panel = defaultPanel(templateName(template), ul("modal.button"));
+	await open(interaction, { mode: "template", view: "ticket", ticket, template, panel });
+}
+
+export async function startPanelEdition(
+	interaction: Djs.MessageContextMenuCommandInteraction,
+	target: Djs.Message<true>
+) {
+	const panel = readPanel(target, ln(interaction.locale)("modal.button"));
+	await open(interaction, { mode: "panel", view: "panel", panel, target });
 }
 
 export async function handleWizard(interaction: WizardInteraction) {
 	const ul = ln(interaction.locale);
 	if (interaction.isModalSubmit() && interaction.customId === ID.new) {
-		const ticket: Ticket = { fields: [], roles: [], threadName: "", ping: false };
-		readGeneral(interaction, ticket);
-		await openPanel(interaction, { ticket });
+		const session: CreateSession = {
+			mode: "create",
+			view: "ticket",
+			ticket: { fields: [], roles: [], threadName: "", ping: false },
+			panel: defaultPanel("", ul("modal.button")),
+		};
+		readGeneral(interaction, session);
+		await open(interaction, session);
 		return;
 	}
 
 	const id = interaction.message?.id;
 	const session = id ? sessions.get(id) : undefined;
 	if (!id || !session) {
-		await display(interaction, notice(ul("wizard.expired")));
+		await display(interaction, [notice(ul("wizard.expired"))]);
 		return;
 	}
 	if (session.saving) {
@@ -88,14 +118,10 @@ export async function handleWizard(interaction: WizardInteraction) {
 	}
 	keepSession(id, session);
 	session.error = undefined;
+	session.info = undefined;
 
-	if (interaction.isModalSubmit()) {
-		if (interaction.customId === ID.general) readGeneral(interaction, session.ticket);
-		else saveField(interaction, session);
-		await display(interaction, panel(ul, session));
-		return;
-	}
-	await handleButton(interaction, id, session);
+	if (interaction.isButton()) await handleButton(interaction, id, session);
+	else await handleModal(interaction, session);
 }
 
 async function handleButton(
@@ -104,17 +130,47 @@ async function handleButton(
 	session: Session
 ) {
 	const ul = ln(interaction.locale);
+	const { panel } = session;
+	switch (interaction.customId) {
+		case ID.view:
+			session.view = session.view === "ticket" ? "panel" : "ticket";
+			break;
+		case ID.content:
+			return await interaction.showModal(contentModal(ul, panel));
+		case ID.look:
+			return await interaction.showModal(lookModal(ul, panel));
+		case ID.button:
+			return await interaction.showModal(buttonModal(ul, panel));
+		case ID.cancel:
+			endSession(id);
+			return await display(interaction, [notice(ul("wizard.cancelled"))]);
+		case ID.save:
+		case ID.send:
+			return await save(interaction, id, session);
+		default:
+			if (session.mode === "panel") return;
+			if (await handleTicketButton(interaction, session)) return;
+	}
+	await display(interaction, view(ul, session));
+}
+
+/** Return true if a modal was opened: the wizard must not be displayed again */
+async function handleTicketButton(
+	interaction: Djs.ButtonInteraction,
+	session: TicketSession
+) {
+	const ul = ln(interaction.locale);
 	const { ticket } = session;
 	const [, action, target] = interaction.customId.split(":");
 	switch (`wizard:${action}`) {
 		case ID.general:
 			await interaction.showModal(generalModal(ul, interaction.guild, session));
-			return;
+			return true;
 		case ID.add:
 			await interaction.showModal(
 				fieldModal(ul, NEW_FIELD, rejectedField(session, NEW_FIELD))
 			);
-			return;
+			return true;
 		case ID.edit:
 			await interaction.showModal(
 				fieldModal(
@@ -123,7 +179,7 @@ async function handleButton(
 					rejectedField(session, target) ?? ticket.fields[Number(target)]
 				)
 			);
-			return;
+			return true;
 		case ID.remove:
 			ticket.fields.splice(Number(target), 1);
 			// The indexes changed
@@ -132,33 +188,58 @@ async function handleButton(
 		case ID.ping:
 			ticket.ping = !ticket.ping;
 			break;
-		case ID.cancel:
-			endSession(id);
-			await display(interaction, notice(ul("wizard.cancelled")));
-			return;
-		case ID.save:
-			await save(interaction, id, session);
-			return;
 	}
-	await display(interaction, panel(ul, session));
+	return false;
+}
+
+async function handleModal(interaction: Djs.ModalSubmitInteraction, session: Session) {
+	const ul = ln(interaction.locale);
+	const previous = structuredClone(session.panel);
+	switch (interaction.customId) {
+		case ID.content:
+			readContent(interaction, session.panel);
+			break;
+		case ID.look:
+			session.error = readLook(interaction, session.panel, ul);
+			break;
+		case ID.button:
+			session.error = await readButton(interaction, session.panel, ul);
+			break;
+		default:
+			if (session.mode === "panel") return;
+			if (interaction.customId === ID.general) readGeneral(interaction, session);
+			else saveField(interaction, session);
+	}
+	try {
+		await display(interaction, view(ul, session));
+	} catch (error) {
+		// Discord refused the preview: without this, the wizard would stay stuck
+		console.error(error);
+		session.panel = previous;
+		session.error = ul("wizard.panel.error.refused");
+		await display(interaction, view(ul, session));
+	}
 }
 
 function rejectedField({ rejected }: Session, target: string) {
 	return rejected?.target === target ? rejected.field : undefined;
 }
 
-function readGeneral({ fields }: Djs.ModalSubmitInteraction, ticket: Ticket) {
+function readGeneral(
+	{ fields }: Djs.ModalSubmitInteraction,
+	{ ticket, panel, mode }: TicketSession
+) {
 	ticket.threadName = fields.getTextInputValue("threadName");
 	ticket.roles = [...fields.getSelectedRoles("roles", true).keys()];
 	// These ones are only asked on creation
-	if (!fields.fields.has("channel")) return;
-	ticket.name = fields.getTextInputValue("name");
-	ticket.description = fields.getTextInputValue("description");
-	ticket.channel = fields.getSelectedChannels("channel", true).firstKey();
+	if (mode !== "create") return;
+	panel.title = fields.getTextInputValue("name");
+	panel.description = fields.getTextInputValue("description");
+	panel.channel = fields.getSelectedChannels("channel", true).firstKey();
 }
 
 /** Add or replace a field from the modal answers, or set the error of the session */
-function saveField(interaction: Djs.ModalSubmitInteraction, session: Session) {
+function saveField(interaction: Djs.ModalSubmitInteraction, session: TicketSession) {
 	const ul = ln(interaction.locale);
 	const { fields } = session.ticket;
 	const target = interaction.customId.slice(ID.field.length + 1);
@@ -198,52 +279,93 @@ function defaultId(prefix: string, used: Set<string>) {
 
 async function save(interaction: Djs.ButtonInteraction, id: string, session: Session) {
 	const ul = ln(interaction.locale);
+	const isResend = interaction.customId === ID.send;
+	const { panel, mode } = session;
+	if (isResend || mode !== "template") session.error = panelError(ul, session);
+	if (session.error) {
+		await display(interaction, view(ul, session));
+		return;
+	}
+
 	session.saving = true;
 	try {
 		await interaction.deferUpdate();
-		const result = session.message
-			? await saveTemplate(session.message, session.ticket, ul)
-			: await createTemplate(interaction, session.ticket, ul);
+		if (mode === "template" && isResend) {
+			session.info = await resendPanel(interaction, session, ul);
+			session.view = "ticket";
+			session.saving = false;
+			await display(interaction, view(ul, session));
+			return;
+		}
+		let result: string;
+		if (mode === "create") result = await createTicket(interaction, session, ul);
+		else if (mode === "template") result = await saveTemplate(session, ul);
+		else {
+			const { url } = await updatePanel(session.target, panel);
+			result = ul("wizard.panel.saved", { url });
+		}
 		endSession(id);
-		await display(interaction, notice(result));
+		await display(interaction, [notice(result)]);
 	} catch (error) {
 		console.error(error);
 		session.saving = false;
-		session.error = ul(session.message ? "wizard.error.save" : "wizard.error.create");
-		await display(interaction, panel(ul, session));
+		session.error = ul(
+			mode === "template" && !isResend ? "wizard.error.save" : "wizard.error.send"
+		);
+		await display(interaction, view(ul, session));
 	}
 }
 
-async function saveTemplate(
-	message: Djs.Message,
-	ticket: Ticket,
-	ul: ReturnType<typeof ln>
+/** Check what Discord would refuse */
+function panelError(ul: Translation, { panel }: Session) {
+	if (!panel.channel) return ul("wizard.panel.error.channel");
+	// Only possible with an old embed, its limits were higher
+	if ((panel.description?.length ?? 0) > MAX_TEXT.description)
+		return ul("wizard.panel.error.tooLong", { max: MAX_TEXT.description });
+}
+
+async function saveTemplate({ template, ticket }: TemplateSession, ul: Translation) {
+	await template.edit({ files: createFile(ticket) });
+	return ul("wizard.saved", { url: template.url });
+}
+
+async function resendPanel(
+	{ guild }: Djs.ButtonInteraction,
+	{ template, panel }: TemplateSession,
+	ul: Translation
 ) {
-	await message.edit({ files: createFile(ticket) });
-	return ul("wizard.saved", { url: message.url });
+	if (!guild) throw new Error("Not in a guild");
+	const { url } = await sendPanel(guild, panel, {
+		channelId: template.channelId,
+		messageId: template.id,
+	});
+	return ul("wizard.panel.sent", { url });
 }
 
 /** Save the template in the current channel, then send the button in the chosen one */
-async function createTemplate(
+async function createTicket(
 	interaction: Djs.ButtonInteraction,
-	ticket: Ticket,
-	ul: ReturnType<typeof ln>
+	{ ticket, panel }: CreateSession,
+	ul: Translation
 ) {
+	if (!interaction.guild) throw new Error("Not in a guild");
 	const template = await interaction.followUp({
-		content: templateContent(ticket.name),
+		content: templateContent(panel.title),
 		files: createFile(ticket),
 		allowedMentions: { parse: [] },
 	});
-	let embed: Djs.Message | undefined;
+	let message: Djs.Message;
 	try {
-		embed = await createEmbed(interaction, ticket, template.id, interaction.channelId);
-		if (!embed) throw new Error(`Channel ${ticket.channel} is not a text channel`);
+		message = await sendPanel(interaction.guild, panel, {
+			channelId: interaction.channelId,
+			messageId: template.id,
+		});
 	} catch (error) {
 		// Without its button, the template is useless
 		await interaction.deleteReply(template);
 		throw error;
 	}
-	const result = ul("wizard.created", { url: embed.url });
+	const result = ul("wizard.created", { url: message.url });
 	try {
 		await template.pin();
 	} catch (error) {
@@ -253,23 +375,33 @@ async function createTemplate(
 	return result;
 }
 
-async function openPanel(
+function view(ul: Translation, session: Session) {
+	if (session.view === "panel" || session.mode === "panel") return panelView(ul, session);
+	return [ticketView(ul, session)];
+}
+
+async function open(
 	interaction: Djs.MessageContextMenuCommandInteraction | Djs.ModalSubmitInteraction,
 	session: Session
 ) {
 	const response = await interaction.reply({
-		components: [panel(ln(interaction.locale), session)],
+		components: view(ln(interaction.locale), session),
 		flags: Djs.MessageFlags.IsComponentsV2 | Djs.MessageFlags.Ephemeral,
+		allowedMentions: { parse: [] },
 		withResponse: true,
 	});
 	const id = response.resource?.message?.id;
 	if (id) keepSession(id, session);
 }
 
-async function display(interaction: WizardInteraction, content: Djs.ContainerBuilder) {
+async function display(
+	interaction: WizardInteraction,
+	components: Djs.ContainerBuilder[]
+) {
 	const options = {
-		components: [content],
+		components,
 		flags: Djs.MessageFlags.IsComponentsV2,
+		allowedMentions: { parse: [] },
 	} as const;
 	if (interaction.deferred) await interaction.editReply(options);
 	else if (interaction.isButton() || interaction.isFromMessage())

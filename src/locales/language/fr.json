@@ -237,7 +237,7 @@
 				"tooMany": "Ce message a trop de types de tickets.",
 				"used": "Ce type de ticket est déjà dans le message."
 			},
-			"help": "Chacun ouvre le ticket de son propre template",
+			"help": "Cliquez sur un type pour le modifier, ou sur 🗑️ pour le retirer (son template est conservé)",
 			"label": "Texte du bouton",
 			"link": {
 				"help": "Lien du message avec le fichier ticket.json, s'il n'est pas dans la liste",
@@ -245,10 +245,6 @@
 			},
 			"open": "Types de tickets ({{number}})",
 			"placeholder": "Choisissez un type de ticket",
-			"remove": {
-				"help": "Uniquement de ce message : le template est conservé",
-				"label": "Retirer ce type"
-			},
 			"template": "Templates épinglés",
 			"title": "Types de tickets"
 		},

@@ -165,7 +165,7 @@ function openRows(
 	return rows;
 }
 
-function toEmoji(emoji: string): Djs.APIMessageComponentEmoji {
+export function toEmoji(emoji: string): Djs.APIMessageComponentEmoji {
 	const custom = Djs.parseEmoji(emoji);
 	if (!custom?.id) return { name: emoji };
 	return { id: custom.id, name: custom.name, animated: custom.animated };

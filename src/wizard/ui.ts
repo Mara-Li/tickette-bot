@@ -45,7 +45,8 @@ export type Session = TicketSession | PanelSession;
 
 /**
  * Custom ids of the wizard. "edit", "remove", "choices" and "field" are followed by the
- * field index, "type" by the index of the type, and "new" by the id of the channel of the template
+ * field index, "type" by the index of the type, "removeType" by the id of its template, and
+ * "new" by the id of the channel of the template
  */
 export const ID = {
 	new: "wizard:new",
@@ -61,6 +62,7 @@ export const ID = {
 	look: "wizard:look",
 	types: "wizard:types",
 	type: "wizard:type",
+	removeType: "wizard:removeType",
 	addType: "wizard:addType",
 	menu: "wizard:menu",
 	send: "wizard:send",

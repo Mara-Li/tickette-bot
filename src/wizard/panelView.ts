@@ -9,6 +9,8 @@ import {
 	MAX_TYPES,
 	type Panel,
 	type PanelButtonStyle,
+	type PanelType,
+	toEmoji,
 } from "../tickets/panel";
 import {
 	fetchTemplate,
@@ -152,7 +154,7 @@ export function readLook(
 
 export function typeModal(ul: Translation, { types }: Panel, index: number) {
 	const type = types[index];
-	const modal = new Djs.ModalBuilder()
+	return new Djs.ModalBuilder()
 		.setCustomId(`${ID.type}:${index}`)
 		.setTitle(ul("wizard.types.edit"))
 		.addLabelComponents(
@@ -189,15 +191,6 @@ export function typeModal(ul: Translation, { types }: Panel, index: number) {
 					})
 				)
 		);
-	// The type being created has no template yet: without it, no one could open the ticket
-	if (type.ref && types.length > 1)
-		modal.addLabelComponents(
-			new Djs.LabelBuilder()
-				.setLabel(ul("wizard.types.remove.label"))
-				.setDescription(ul("wizard.types.remove.help"))
-				.setCheckboxComponent((checkbox) => checkbox.setCustomId("remove"))
-		);
-	return modal;
 }
 
 /** Return an error if an answer is refused: the other ones are still applied */
@@ -209,10 +202,6 @@ export async function readType(
 ): Promise<string | undefined> {
 	const type = types[index];
 	if (!type) return;
-	if (fields.fields.has("remove") && fields.getCheckbox("remove")) {
-		types.splice(index, 1);
-		return;
-	}
 	type.label = fields.getTextInputValue("label");
 	type.description = fields.getTextInputValue("description") || undefined;
 	type.style = Number(fields.getRadioGroup("style", true)) as PanelButtonStyle;
@@ -220,6 +209,17 @@ export async function readType(
 	const emoji = input && (await findEmoji(input, guild));
 	if (emoji === undefined) return ul("wizard.panel.error.emoji");
 	type.emoji = emoji || undefined;
+}
+
+/** Without the type being created, no one could open its ticket */
+function canRemove({ types }: Panel, { ref }: PanelType) {
+	return !!ref && types.length > 1;
+}
+
+/** Only from the message: the template is kept */
+export function removeType(panel: Panel, messageId: string) {
+	const index = panel.types.findIndex(({ ref }) => ref?.messageId === messageId);
+	if (index >= 0 && canRemove(panel, panel.types[index])) panel.types.splice(index, 1);
 }
 
 function isUsed({ types }: Panel, messageId: string) {
@@ -361,17 +361,26 @@ export function panelView(ul: Translation, session: Session) {
 /** The types of tickets that can be opened from the public message */
 export function typesView(ul: Translation, session: Session) {
 	const { types, menu } = session.panel;
+	const lines = [`## ${ul("wizard.types.title")}`, `-# ${ul("wizard.types.help")}`];
+	// The preview of a menu can't be opened to read them
+	if (menu)
+		for (const { label, description } of types)
+			if (description) lines.push(`- **${label}** : ${description}`);
 	const container = new Djs.ContainerBuilder().addTextDisplayComponents((text) =>
-		text.setContent(`## ${ul("wizard.types.title")}\n-# ${ul("wizard.types.help")}`)
+		text.setContent(lines.join("\n"))
 	);
+	// Two buttons in a row are 3 components: with some text, 10 types would exceed the limit
 	types.forEach((type, index) => {
-		const emoji = type.emoji ? `${type.emoji} ` : "";
-		const lines = [`${emoji}**${type.label}**`];
-		if (type.description) lines.push(`-# ${type.description}`);
-		container.addSectionComponents((section) =>
-			section
-				.addTextDisplayComponents((text) => text.setContent(lines.join("\n")))
-				.setButtonAccessory(button(`${ID.type}:${index}`, ul("wizard.edit")))
+		const edit = button(`${ID.type}:${index}`, type.label, type.style);
+		if (type.emoji) edit.setEmoji(toEmoji(type.emoji));
+		const remove = new Djs.ButtonBuilder()
+			// Not the index: a double click would also remove the next type
+			.setCustomId(`${ID.removeType}:${type.ref?.messageId ?? "new"}`)
+			.setEmoji("🗑️")
+			.setStyle(Djs.ButtonStyle.Secondary)
+			.setDisabled(!canRemove(session.panel, type));
+		container.addActionRowComponents<Djs.ButtonBuilder>((row) =>
+			row.addComponents(edit, remove)
 		);
 	});
 	addFeedback(container, session);

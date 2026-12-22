@@ -32,6 +32,7 @@ import {
 	readContent,
 	readLook,
 	readType,
+	removeType,
 	typeModal,
 	typesView,
 } from "./panelView";
@@ -166,7 +167,12 @@ async function handleButton(
 			session.view = "types";
 			break;
 		case ID.type:
+			// It may have just been removed
+			if (!panel.types[Number(target)]) break;
 			return await interaction.showModal(typeModal(ul, panel, Number(target)));
+		case ID.removeType:
+			removeType(panel, target);
+			break;
 		case ID.addType: {
 			if (!interaction.guild) return;
 			const templateChannel =

@@ -266,7 +266,7 @@ describe("several types of tickets", () => {
 		await bot.fillFrom("wizard:addType", wizard, { link: link(template) });
 		expect(textOf(wizard)).toContain("déjà dans le message");
 		await bot.fillFrom("wizard:addType", wizard, { link: link(other) });
-		expect(textOf(wizard)).toContain("**Partenariat**");
+		expect(findComponent(wizard, "wizard:type:1")?.label).toBe("Partenariat");
 	});
 
 	test("displays them as a menu, and reads it back", async ({ bot }) => {
@@ -283,7 +283,7 @@ describe("several types of tickets", () => {
 		});
 
 		const again = await editTypes(bot, panel);
-		expect(textOf(again)).toContain("**Partenariat**\n-# Une description");
+		expect(textOf(again)).toContain("**Partenariat** : Une description");
 	});
 
 	test("removes a type, but never the last one", async ({ bot }) => {
@@ -291,12 +291,31 @@ describe("several types of tickets", () => {
 		const other = addTemplate(bot.discord, "Partenariat");
 		const wizard = await editTypes(bot, panel);
 		await bot.fillFrom("wizard:addType", wizard, { link: link(other) });
-		await bot.fillFrom("wizard:type:0", wizard, { remove: true });
-		const { modal } = await bot.click("wizard:type:0", wizard);
-		await expect(bot.submit(modal, { remove: true })).rejects.toThrow("No input remove");
+		// A double click must not remove the next one
+		const remove = `wizard:removeType:${template.id}`;
+		await Promise.all([bot.click(remove, wizard), bot.click(remove, wizard)]);
+		expect(findComponent(wizard, `wizard:removeType:${other.id}`)?.disabled).toBe(true);
 		await save(bot, wizard);
 		expect(customIds(panel)).toEqual([openId(other)]);
 		expect(bot.discord.messages.has(template.id)).toBe(true);
+	});
+
+	test("can't remove the type being created", async ({ bot }) => {
+		const other = addTemplate(bot.discord, "Partenariat");
+		const { modal } = await bot.command("new");
+		const { message: wizard } = await bot.submit(modal, {
+			name: "Bug",
+			description: "Signaler",
+			threadName: "bug",
+			roles: [MODS],
+			channel: [TICKETS],
+		});
+		await bot.click("wizard:view", wizard);
+		await bot.click("wizard:types", wizard);
+		await bot.fillFrom("wizard:addType", wizard, { link: link(other) });
+		expect(findComponent(wizard, "wizard:removeType:new")?.disabled).toBe(true);
+		await bot.click(`wizard:removeType:${other.id}`, wizard);
+		expect(customIds(wizard)).not.toContain(`wizard:removeType:${other.id}`);
 	});
 
 	test("accepts 10 types", async ({ bot }) => {
@@ -308,6 +327,9 @@ describe("several types of tickets", () => {
 			await bot.fillFrom("wizard:addType", wizard, { link: link(other) });
 		}
 		expect(findComponent(wizard, "wizard:addType")?.disabled).toBe(true);
+		// The view with the most components: 10 types and an error
+		await bot.fillFrom("wizard:type:9", wizard, { emoji: "nope" });
+		expect(textOf(wizard)).toContain("emoji n'a pas été trouvé");
 		await save(bot, wizard);
 		expect(customIds(panel)).toHaveLength(10);
 	});

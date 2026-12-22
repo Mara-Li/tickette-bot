@@ -100,7 +100,7 @@
 			"error": "Écrivez entre 1 et {{max}} choix, de {{length}} caractères maximum chacun.",
 			"help": "Un par ligne : {{max}} au maximum, de {{length}} caractères maximum",
 			"label": "Choix",
-			"missing": "Le champ « {{- field}} » n'a aucun choix : ajoutez-en avec son bouton « Choix ».",
+			"missing": "Le champ « {{- field}} » n'a aucun choix : cliquez sur son bouton « Modifier », puis sur « Choix ».",
 			"title": "Choix"
 		},
 		"create": "Créer",

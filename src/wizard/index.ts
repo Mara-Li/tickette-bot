@@ -39,8 +39,10 @@ import {
 import {
 	choicesModal,
 	fieldModal,
+	fieldView,
 	generalModal,
 	NEW_FIELD,
+	needsChoices,
 	optionsModal,
 	readChoices,
 	readOptions,
@@ -218,6 +220,13 @@ async function handleTicketButton(
 				fieldModal(ul, NEW_FIELD, rejectedField(session, NEW_FIELD))
 			);
 			return true;
+		case ID.show:
+			session.view = "field";
+			session.field = Number(target);
+			break;
+		case ID.back:
+			session.view = "ticket";
+			break;
 		case ID.edit:
 			await interaction.showModal(
 				fieldModal(
@@ -228,7 +237,10 @@ async function handleTicketButton(
 			);
 			return true;
 		case ID.remove:
+			// A double click must not remove the next field
+			if (session.view !== "field") break;
 			ticket.fields.splice(Number(target), 1);
+			session.view = "ticket";
 			// The indexes changed
 			session.rejected = undefined;
 			break;
@@ -293,7 +305,9 @@ function handleTicketModal(
 			break;
 		case ID.choices: {
 			const field = ticket.fields[Number(target)];
-			if (field) session.error = readChoices(interaction, field, ul);
+			if (!field) break;
+			session.error = readChoices(interaction, field, ul);
+			if (!session.error) session.view = "ticket";
 			break;
 		}
 		case ID.field:
@@ -352,6 +366,9 @@ function saveField(interaction: Djs.ModalSubmitInteraction, session: TicketSessi
 	}
 	session.rejected = undefined;
 	fields[index] = field;
+	// The choices can't be asked in the same modal
+	session.view = needsChoices(field) ? "field" : "ticket";
+	session.field = index;
 }
 
 function defaultId(prefix: string, used: Set<string>) {
@@ -463,6 +480,8 @@ async function createTicket(
 function view(ul: Translation, session: Session) {
 	if (session.view === "types") return [typesView(ul, session)];
 	if (session.view === "panel" || session.mode === "panel") return panelView(ul, session);
+	const { view, field = -1, ticket } = session;
+	if (view === "field" && ticket.fields[field]) return [fieldView(ul, session, field)];
 	return [ticketView(ul, session)];
 }
 

@@ -31,6 +31,7 @@ describe("Edit ticket, on a template", () => {
 			threadName: "{{details}}",
 			roles: [MODS],
 		});
+		await bot.click("wizard:show:0", wizard);
 		await bot.click("wizard:remove:0", wizard);
 		await bot.click("wizard:save", wizard);
 		expect(savedTicket(bot.discord, template)).toMatchObject({

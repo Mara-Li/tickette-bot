@@ -139,9 +139,9 @@ The command opens a form, then a panel only you can see.
    | Ticket channel | Where the message with the button is sent. Each ticket is a private thread of this channel |
 
 2. **Complete the ticket type from the panel**
-   - **Edit** the general information, or any field
-   - **Add a field** (up to 5), or **remove** one
-   - Write the **choices** of a list, with the button next to the field
+   - **Edit** the general information, with the button next to the title
+   - **Add a field** (up to 5)
+   - **Edit** a field, with the button next to it: its question, its choices if it is a list, or remove it
    - Set the [**options**](#ticket-options) of the ticket
    - Change the **look of the message**, with a live preview (see [the options](#on-the-public-message))
    - The panel warns you when the thread name or the welcome message uses a variable that no field defines

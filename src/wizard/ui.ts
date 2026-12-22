@@ -7,8 +7,13 @@ import type { Panel } from "../tickets/panel";
 export type Translation = ReturnType<typeof ln>;
 
 interface BaseSession {
-	/** What the wizard displays: the ticket, its public message, or the types of this message */
-	view: "ticket" | "panel" | "types";
+	/**
+	 * What the wizard displays: the ticket, one of its fields, its public message,
+	 * or the types of this message
+	 */
+	view: "ticket" | "field" | "panel" | "types";
+	/** Index of the displayed field */
+	field?: number;
 	panel: Panel;
 	/** Shown once, on the next display of the wizard */
 	error?: string;
@@ -44,19 +49,21 @@ export type TicketSession = CreateSession | TemplateSession;
 export type Session = TicketSession | PanelSession;
 
 /**
- * Custom ids of the wizard. "edit", "remove", "choices" and "field" are followed by the
- * field index, "type" by the index of the type, "removeType" by the id of its template, and
+ * Custom ids of the wizard. "show", "edit", "remove", "choices" and "field" are followed by
+ * the field index, "type" by the index of the type, "removeType" by the id of its template, and
  * "new" by the id of the channel of the template
  */
 export const ID = {
 	new: "wizard:new",
 	general: "wizard:general",
 	add: "wizard:add",
+	show: "wizard:show",
 	edit: "wizard:edit",
 	remove: "wizard:remove",
 	field: "wizard:field",
 	choices: "wizard:choices",
 	options: "wizard:options",
+	back: "wizard:back",
 	view: "wizard:view",
 	content: "wizard:content",
 	look: "wizard:look",

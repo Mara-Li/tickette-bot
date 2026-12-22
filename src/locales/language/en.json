@@ -100,7 +100,7 @@
 			"error": "Write between 1 and {{max}} choices, of {{length}} characters maximum each.",
 			"help": "One per line: {{max}} at most, of {{length}} characters maximum",
 			"label": "Choices",
-			"missing": "The field \"{{- field}}\" has no choice: add some with its \"Choices\" button.",
+			"missing": "The field \"{{- field}}\" has no choice: click on its \"Edit\" button, then on \"Choices\".",
 			"title": "Choices"
 		},
 		"create": "Create",

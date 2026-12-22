@@ -252,9 +252,7 @@ export function readOptions(
 
 /** Check what would prevent the ticket from being opened */
 export function ticketError(ul: Translation, { ticket }: TicketSession) {
-	const field = ticket.fields.find(
-		({ type, options }) => type === "choice" && !options?.length
-	);
+	const field = ticket.fields.find(needsChoices);
 	return field && ul("wizard.choices.missing", { field: field.name });
 }
 
@@ -268,6 +266,21 @@ function optionsSummary(ul: Translation, ticket: Ticket) {
 		welcome && ul("wizard.options.welcome.label"),
 	].filter(Boolean);
 	return options.length ? options.join(" · ") : ul("wizard.options.none");
+}
+
+export function needsChoices({ type, options }: TemplateModals) {
+	return type === "choice" && !options?.length;
+}
+
+function fieldText(ul: Translation, field: TemplateModals, maxChoices: number) {
+	const details = [`\`{{${truncate(field.id, 100)}}}\``, ul(`field.${field.type}`)];
+	if (field.required) details.push(ul("wizard.field.required"));
+	const lines = [`**${truncate(field.name, 45)}** — ${details.join(" · ")}`];
+	if (field.description) lines.push(`-# ${truncate(field.description, 100)}`);
+	if (needsChoices(field)) lines.push(`⚠️ ${ul("wizard.choices.empty")}`);
+	else if (field.type === "choice" && field.options)
+		lines.push(truncate(field.options.join(", "), maxChoices));
+	return lines.join("\n");
 }
 
 export function ticketView(ul: Translation, session: TicketSession) {
@@ -311,47 +324,63 @@ export function ticketView(ul: Translation, session: TicketSession) {
 		);
 
 	ticket.fields.forEach((field, index) => {
-		const details = [`\`{{${truncate(field.id, 100)}}}\``, ul(`field.${field.type}`)];
-		if (field.required) details.push(ul("wizard.field.required"));
-		const lines = [`**${truncate(field.name, 45)}** — ${details.join(" · ")}`];
-		if (field.description) lines.push(`-# ${truncate(field.description, 100)}`);
-		const buttons = [
-			button(`${ID.edit}:${index}`, ul("wizard.edit")),
-			button(`${ID.remove}:${index}`, ul("wizard.remove")),
-		];
-		if (field.type === "choice") {
-			const choices = field.options?.join(", ");
-			lines.push(choices ? truncate(choices, 100) : `⚠️ ${ul("wizard.choices.empty")}`);
-			buttons.push(
-				button(`${ID.choices}:${index}`, ul("wizard.choices.title")).setStyle(
-					choices ? Djs.ButtonStyle.Secondary : Djs.ButtonStyle.Primary
-				)
-			);
-		}
-		container
-			.addTextDisplayComponents((text) => text.setContent(lines.join("\n")))
-			.addActionRowComponents<Djs.ButtonBuilder>((row) => row.addComponents(buttons));
+		if (index) container.addSeparatorComponents((separator) => separator);
+		const edit = button(`${ID.show}:${index}`, ul("wizard.edit"));
+		if (needsChoices(field)) edit.setStyle(Djs.ButtonStyle.Primary);
+		container.addSectionComponents((section) =>
+			section
+				.addTextDisplayComponents((text) => text.setContent(fieldText(ul, field, 100)))
+				.setButtonAccessory(edit)
+		);
 	});
 
-	// 39 components at most with the feedback, for a maximum of 40
+	// 35 components at most with the feedback, for a maximum of 40
+	container.addSeparatorComponents((separator) => separator);
 	addFeedback(container, session);
-	container.addActionRowComponents<Djs.ButtonBuilder>((row) =>
-		row.addComponents(
-			button(ID.add, ul("wizard.field.add"), Djs.ButtonStyle.Primary).setDisabled(
-				ticket.fields.length >= MAX_FIELDS
+	container.addActionRowComponents<Djs.ButtonBuilder>(
+		(row) =>
+			row.addComponents(
+				button(ID.add, ul("wizard.field.add"), Djs.ButtonStyle.Primary).setDisabled(
+					ticket.fields.length >= MAX_FIELDS
+				),
+				button(ID.options, ul("wizard.options.title")),
+				button(
+					ID.view,
+					ul(mode === "create" ? "wizard.panel.open" : "wizard.panel.resend")
+				)
 			),
-			button(ID.options, ul("wizard.options.title")),
-			button(
-				ID.view,
-				ul(mode === "create" ? "wizard.panel.open" : "wizard.panel.resend")
-			),
-			button(
-				ID.save,
-				ul(mode === "create" ? "wizard.create" : "wizard.save"),
-				Djs.ButtonStyle.Success
-			),
-			button(ID.cancel, ul("wizard.cancel"), Djs.ButtonStyle.Danger)
-		)
+		(row) =>
+			row.addComponents(
+				button(
+					ID.save,
+					ul(mode === "create" ? "wizard.create" : "wizard.save"),
+					Djs.ButtonStyle.Success
+				),
+				button(ID.cancel, ul("wizard.cancel"), Djs.ButtonStyle.Danger)
+			)
 	);
 	return container;
+}
+
+/** Everything that can be done with a field */
+export function fieldView(ul: Translation, session: TicketSession, index: number) {
+	const field = session.ticket.fields[index];
+	const container = new Djs.ContainerBuilder().addTextDisplayComponents((text) =>
+		text.setContent(`### ${ul("wizard.field.edit")}\n${fieldText(ul, field, 3000)}`)
+	);
+	addFeedback(container, session);
+	const buttons = [button(`${ID.edit}:${index}`, ul("wizard.field.name"))];
+	if (field.type === "choice")
+		buttons.push(
+			button(`${ID.choices}:${index}`, ul("wizard.choices.title")).setStyle(
+				needsChoices(field) ? Djs.ButtonStyle.Primary : Djs.ButtonStyle.Secondary
+			)
+		);
+	buttons.push(
+		button(`${ID.remove}:${index}`, ul("wizard.remove"), Djs.ButtonStyle.Danger),
+		button(ID.back, ul("wizard.back"))
+	);
+	return container.addActionRowComponents<Djs.ButtonBuilder>((row) =>
+		row.addComponents(buttons)
+	);
 }

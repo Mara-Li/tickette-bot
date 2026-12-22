@@ -1,7 +1,7 @@
 import type { APIMessage } from "discord.js";
 import { describe, expect } from "vitest";
 
-import { type Bot, findComponent, test } from "./helpers/bot";
+import { type Bot, customIds, findComponent, test } from "./helpers/bot";
 import {
 	CONFIG,
 	flatten,
@@ -165,8 +165,12 @@ describe("fields", () => {
 		const wizard = await startWizard(bot);
 		await addField(bot, wizard, { name: "Premier", id: "first" });
 		await addField(bot, wizard, { name: "Second", id: "second" });
+		await bot.click("wizard:show:1", wizard);
 		await bot.fillFrom("wizard:edit:1", wizard, { name: "Détails", type: "paragraph" });
-		await bot.click("wizard:remove:0", wizard);
+		await bot.click("wizard:show:0", wizard);
+		// A double click must not remove the next one
+		const remove = "wizard:remove:0";
+		await Promise.all([bot.click(remove, wizard), bot.click(remove, wizard)]);
 		await bot.click("wizard:save", wizard);
 		expect(savedTicket(bot.discord, saved(bot)[0]).fields).toEqual([
 			{
@@ -183,9 +187,13 @@ describe("fields", () => {
 		const wizard = await startWizard(bot);
 		await addField(bot, wizard, { name: "Type", id: "type", type: "choice" });
 		expect(textOf(wizard)).toContain("Aucun choix pour l'instant");
+		// The page of the field is already open
+		expect(customIds(wizard)).toContain("wizard:choices:0");
+		await bot.click("wizard:back", wizard);
 		await bot.click("wizard:save", wizard);
 		expect(textOf(wizard)).toContain("n'a aucun choix");
 		expect(saved(bot)).toEqual([]);
+		await bot.click("wizard:show:0", wizard);
 
 		await bot.fillFrom("wizard:choices:0", wizard, { choices: "a".repeat(101) });
 		expect(textOf(wizard)).toContain("Écrivez entre 1 et 25 choix");
@@ -193,6 +201,7 @@ describe("fields", () => {
 			choices: "Bug\n Question \n\nBug",
 		});
 		// Editing the field must keep its choices
+		await bot.click("wizard:show:0", wizard);
 		await bot.fillFrom("wizard:edit:0", wizard, { required: true });
 		await bot.click("wizard:save", wizard);
 		expect(savedTicket(bot.discord, saved(bot)[0]).fields[0]).toMatchObject({

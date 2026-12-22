@@ -55,7 +55,10 @@ async function refuse(interaction: CloseInteraction, content: string) {
 export async function handleClose(interaction: CloseInteraction) {
 	const ul = ln(interaction.locale);
 	const opened = parseCloseId(interaction.customId);
-	const thread = interaction.channel;
+	// An archived thread may not be in the cache
+	const { guild, channelId } = interaction;
+	const thread =
+		interaction.channel ?? (channelId ? await fetchThread(guild, channelId) : undefined);
 	if (!opened || !thread?.isThread()) return;
 	// Discord also archives the inactive threads: only the lock means that a ticket is closed
 	if (thread.locked || closing.has(thread.id))

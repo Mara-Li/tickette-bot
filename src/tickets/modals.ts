@@ -1,5 +1,4 @@
 import * as Djs from "discord.js";
-import moment from "moment";
 
 import { DEFAULT_TEMPLATE_VALUE, type Ticket } from "../interface";
 import { ln } from "../locales";
@@ -91,9 +90,10 @@ function computeThreadName(
 	}
 
 	// Replace default template placeholders
+	const now = new Date();
 	const templateValue = DEFAULT_TEMPLATE_VALUE(
-		moment().format("DD/MM/YYYY"),
-		moment().format("HH:mm"),
+		now.toLocaleDateString("fr-FR"),
+		now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
 		interaction
 	);
 

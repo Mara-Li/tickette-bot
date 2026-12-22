@@ -8,7 +8,7 @@ import {
 
 import { cmdLn, ln } from "../locales";
 import i18next from "../locales/init";
-import { templateRef } from "../tickets/panel";
+import { readPanel } from "../tickets/panel";
 import { isTemplate, readTicket } from "../tickets/template";
 import { startPanelEdition, startTemplateEdition } from "../wizard";
 
@@ -29,12 +29,10 @@ export const editTicket = {
 		if (isTemplate(message)) {
 			const ticket = await readTicket(message);
 			if (ticket) return await startTemplateEdition(interaction, message, ticket);
-		} else if (
-			message.author.id === interaction.client.user.id &&
-			message.inGuild() &&
-			templateRef(message)
-		)
-			return await startPanelEdition(interaction, message);
+		} else if (message.author.id === interaction.client.user.id && message.inGuild()) {
+			const panel = readPanel(message, ln(interaction.locale)("modal.button"));
+			if (panel) return await startPanelEdition(interaction, message, panel);
+		}
 
 		await interaction.reply({
 			content: ln(interaction.locale)("editTicket.notTicket"),

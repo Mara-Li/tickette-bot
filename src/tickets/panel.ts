@@ -1,10 +1,12 @@
 /**
  * @module tickets/panel
- * @desc The public message with the button to open a ticket.
+ * @desc The public message, with a button or a menu to open the tickets.
  * There is no database: everything is read back from the message itself.
  */
 import { extname } from "node:path";
 import * as Djs from "discord.js";
+
+import { formatRef, parseRef, type TemplateRef } from "./template";
 
 export interface Panel {
 	title: string;
@@ -15,8 +17,23 @@ export interface Panel {
 	/** Urls of the images */
 	thumbnail?: string;
 	image?: string;
-	button: { label: string; emoji?: string; style: PanelButtonStyle };
+	/** At least one */
+	types: PanelType[];
+	/** Placeholder of the menu. The types are displayed as buttons without it */
+	menu?: string;
 	channel?: string;
+}
+
+/** A type of ticket that can be opened from the message */
+export interface PanelType {
+	/** Not set until the template is saved */
+	ref?: TemplateRef;
+	label: string;
+	emoji?: string;
+	/** Only for a button */
+	style: PanelButtonStyle;
+	/** Only for a menu */
+	description?: string;
 }
 
 export const BUTTON_STYLES = [
@@ -28,11 +45,9 @@ export const BUTTON_STYLES = [
 
 export type PanelButtonStyle = (typeof BUTTON_STYLES)[number];
 
-/** Where the template of the ticket is saved */
-export interface TemplateRef {
-	channelId: string;
-	messageId: string;
-}
+/** Limited by the 40 components of the wizard */
+export const MAX_TYPES = 10;
+const BUTTONS_PER_ROW = 5;
 
 /** The texts of a message can't exceed 4000 characters in total */
 export const MAX_TEXT = { title: 256, description: 3500, footer: 200 } as const;
@@ -52,19 +67,15 @@ const TITLE_PREFIX = "## ";
 const FOOTER_PREFIX = "-# ";
 const DEFAULT_EMOJI = "📝";
 
-export function defaultPanel(title: string, buttonLabel: string): Panel {
-	return {
-		title,
-		button: {
-			label: buttonLabel,
-			emoji: DEFAULT_EMOJI,
-			style: Djs.ButtonStyle.Primary,
-		},
-	};
+export function defaultType(label: string, ref?: TemplateRef): PanelType {
+	return { ref, label, emoji: DEFAULT_EMOJI, style: Djs.ButtonStyle.Primary };
 }
 
-/** Without template, the button is only a preview */
-export function buildPanel(panel: Panel, ref?: TemplateRef) {
+export function defaultPanel(title: string, type: PanelType): Panel {
+	return { title, types: [type] };
+}
+
+export function buildPanel(panel: Panel, { preview = false } = {}) {
 	const container = new Djs.ContainerBuilder();
 	if (panel.color !== undefined) container.setAccentColor(panel.color);
 
@@ -79,7 +90,7 @@ export function buildPanel(panel: Panel, ref?: TemplateRef) {
 				.setId(COMPONENT.description)
 				.setContent(panel.description)
 		);
-	const { thumbnail, image, button } = panel;
+	const { thumbnail, image } = panel;
 	if (thumbnail)
 		container.addSectionComponents((section) =>
 			section
@@ -99,17 +110,65 @@ export function buildPanel(panel: Panel, ref?: TemplateRef) {
 			text.setId(COMPONENT.footer).setContent(`${FOOTER_PREFIX}${panel.footer}`)
 		);
 
-	const openTicket = new Djs.ButtonBuilder()
-		.setCustomId(
-			ref ? `${OPEN_TICKET}:${ref.channelId}:${ref.messageId}` : `${OPEN_TICKET}:preview`
-		)
-		.setLabel(button.label)
-		.setStyle(button.style)
-		.setDisabled(!ref);
-	if (button.emoji) openTicket.setEmoji(button.emoji);
-	return container.addActionRowComponents<Djs.ButtonBuilder>((row) =>
-		row.addComponents(openTicket)
+	return container.addActionRowComponents<Djs.MessageActionRowComponentBuilder>(
+		...openRows(panel, preview)
 	);
+}
+
+function openRows(
+	{ types, menu }: Panel,
+	preview: boolean
+): Djs.ActionRowBuilder<Djs.MessageActionRowComponentBuilder>[] {
+	const ids = types.map(({ ref }, index) => {
+		if (preview) return `preview:${index}`;
+		if (!ref) throw new Error("A type of ticket has no template");
+		return formatRef(ref);
+	});
+	if (menu) {
+		const select = new Djs.StringSelectMenuBuilder()
+			.setCustomId(`${OPEN_TICKET}:menu`)
+			.setPlaceholder(menu)
+			// Allows to clear the choice, otherwise it can't be selected twice in a row
+			.setMinValues(0)
+			.setDisabled(preview)
+			.addOptions(
+				types.map(({ label, description, emoji }, index) => {
+					const option = new Djs.StringSelectMenuOptionBuilder()
+						.setValue(ids[index])
+						.setLabel(label);
+					if (description) option.setDescription(description);
+					if (emoji) option.setEmoji(toEmoji(emoji));
+					return option;
+				})
+			);
+		return [
+			new Djs.ActionRowBuilder<Djs.MessageActionRowComponentBuilder>().addComponents(
+				select
+			),
+		];
+	}
+	const buttons = types.map(({ label, emoji, style }, index) => {
+		const button = new Djs.ButtonBuilder()
+			.setCustomId(`${OPEN_TICKET}:${ids[index]}`)
+			.setLabel(label)
+			.setStyle(style)
+			.setDisabled(preview);
+		return emoji ? button.setEmoji(toEmoji(emoji)) : button;
+	});
+	const rows: Djs.ActionRowBuilder<Djs.MessageActionRowComponentBuilder>[] = [];
+	for (let i = 0; i < buttons.length; i += BUTTONS_PER_ROW)
+		rows.push(
+			new Djs.ActionRowBuilder<Djs.MessageActionRowComponentBuilder>().addComponents(
+				buttons.slice(i, i + BUTTONS_PER_ROW)
+			)
+		);
+	return rows;
+}
+
+function toEmoji(emoji: string): Djs.APIMessageComponentEmoji {
+	const custom = Djs.parseEmoji(emoji);
+	if (!custom?.id) return { name: emoji };
+	return { id: custom.id, name: custom.name, animated: custom.animated };
 }
 
 type AnyComponent = Djs.APIMessageComponent;
@@ -127,28 +186,52 @@ function allComponents(message: Djs.Message): AnyComponent[] {
 		.flatMap(flatten);
 }
 
-function findButton(components: AnyComponent[]) {
-	return components.find(
-		(component): component is Djs.APIButtonComponentWithCustomId =>
+/** The oldest messages are embeds, with the ids of the template in their footer */
+function legacyRef(message: Djs.Message) {
+	return parseRef(message.embeds[0]?.footer?.text.replace(" : ", ":"));
+}
+
+/** The type of ticket chosen by a member */
+export function selectedRef(
+	interaction: Djs.ButtonInteraction | Djs.StringSelectMenuInteraction
+) {
+	if (interaction.isStringSelectMenu()) return parseRef(interaction.values[0]);
+	const text = interaction.customId.slice(OPEN_TICKET.length + 1);
+	return text ? parseRef(text) : legacyRef(interaction.message);
+}
+
+/** Every type of ticket that can be opened from a message */
+function readTypes(message: Djs.Message, components: AnyComponent[]) {
+	const types: PanelType[] = [];
+	for (const component of components) {
+		if (component.type === Djs.ComponentType.StringSelect) {
+			if (component.custom_id !== `${OPEN_TICKET}:menu`) continue;
+			for (const { value, label, description, emoji } of component.options)
+				types.push({
+					ref: parseRef(value),
+					label,
+					description,
+					emoji: emojiText(emoji),
+					style: Djs.ButtonStyle.Primary,
+				});
+		} else if (
 			component.type === Djs.ComponentType.Button &&
 			"custom_id" in component &&
 			component.custom_id.split(":")[0] === OPEN_TICKET
-	);
-}
-
-/**
- * Find the template of a ticket message.
- * The oldest messages are embeds, with the ids in their footer
- */
-export function templateRef(message: Djs.Message): TemplateRef | undefined {
-	const button = findButton(allComponents(message));
-	const [, ...ids] = button?.custom_id.split(":") ?? [];
-	const [channelId, messageId] = ids.length
-		? ids
-		: (message.embeds[0]?.footer?.text.split(" : ") ?? []);
-	const snowflake = /^\d+$/;
-	if (!snowflake.test(channelId) || !snowflake.test(messageId)) return;
-	return { channelId, messageId };
+		) {
+			const { custom_id: customId, emoji, label = "", style } = component;
+			const text = customId.slice(OPEN_TICKET.length + 1);
+			// The emoji used to be a part of the label
+			const oldEmoji = !emoji && label.startsWith(`${DEFAULT_EMOJI} `);
+			types.push({
+				ref: text ? parseRef(text) : legacyRef(message),
+				label: oldEmoji ? label.slice(DEFAULT_EMOJI.length + 1) : label,
+				emoji: oldEmoji ? DEFAULT_EMOJI : emojiText(emoji),
+				style,
+			});
+		}
+	}
+	return types.filter(({ ref }) => ref);
 }
 
 function emojiText(emoji?: Djs.APIMessageComponentEmoji) {
@@ -156,22 +239,15 @@ function emojiText(emoji?: Djs.APIMessageComponentEmoji) {
 	return `<${emoji.animated ? "a" : ""}:${emoji.name}:${emoji.id}>`;
 }
 
-export function readPanel(message: Djs.Message, buttonLabel: string): Panel {
+/** Undefined if tickets can't be opened from this message */
+export function readPanel(message: Djs.Message, buttonLabel: string): Panel | undefined {
 	const components = allComponents(message);
-	const panel = defaultPanel("", buttonLabel);
-	panel.channel = message.channelId;
-
-	const button = findButton(components);
-	if (button) {
-		const { emoji, label = "" } = button;
-		// The emoji used to be a part of the label
-		const oldEmoji = !emoji && label.startsWith(`${DEFAULT_EMOJI} `);
-		panel.button = {
-			label: oldEmoji ? label.slice(DEFAULT_EMOJI.length + 1) : label,
-			emoji: oldEmoji ? DEFAULT_EMOJI : emojiText(emoji),
-			style: button.style,
-		};
-	}
+	const types = readTypes(message, components);
+	// An old embed may have lost its button
+	const oldRef = legacyRef(message);
+	if (!types.length && oldRef) types.push(defaultType(buttonLabel, oldRef));
+	if (!types.length) return;
+	const panel: Panel = { title: "", types, channel: message.channelId };
 
 	const embed = message.embeds[0];
 	if (embed) {
@@ -196,6 +272,8 @@ export function readPanel(message: Djs.Message, buttonLabel: string): Panel {
 			panel.thumbnail = component.media.url;
 		else if (component.type === Djs.ComponentType.MediaGallery)
 			panel.image = component.items[0]?.media.url;
+		else if (component.type === Djs.ComponentType.StringSelect)
+			panel.menu = component.placeholder;
 	}
 	return panel;
 }
@@ -216,10 +294,10 @@ async function uploadImages(panel: Panel) {
 	return { uploaded, files };
 }
 
-async function panelMessage(panel: Panel, ref: TemplateRef) {
+async function panelMessage(panel: Panel) {
 	const { uploaded, files } = await uploadImages(panel);
 	return {
-		components: [buildPanel(uploaded, ref)],
+		components: [buildPanel(uploaded)],
 		files,
 		flags: Djs.MessageFlags.IsComponentsV2,
 		// Unlike in an embed, the mentions of a text component would ping
@@ -227,23 +305,21 @@ async function panelMessage(panel: Panel, ref: TemplateRef) {
 	} as const;
 }
 
-export async function sendPanel(guild: Djs.Guild, panel: Panel, ref: TemplateRef) {
+export async function sendPanel(guild: Djs.Guild, panel: Panel) {
 	const channel = panel.channel && guild.channels.cache.get(panel.channel);
 	if (!(channel instanceof Djs.TextChannel))
 		throw new Error(`Channel ${panel.channel} is not a text channel`);
-	return await channel.send(await panelMessage(panel, ref));
+	return await channel.send(await panelMessage(panel));
 }
 
 /** Update the message, or send it again if its channel changed */
 export async function updatePanel(message: Djs.Message<true>, panel: Panel) {
-	const ref = templateRef(message);
-	if (!ref) throw new Error(`Message ${message.id} has no template`);
 	if (panel.channel !== message.channelId) {
-		const moved = await sendPanel(message.guild, panel, ref);
+		const moved = await sendPanel(message.guild, panel);
 		await message.delete();
 		return moved;
 	}
-	const options = await panelMessage(panel, ref);
+	const options = await panelMessage(panel);
 	// An embed must be removed to switch to the components
 	const isEmbed = !message.flags.has(Djs.MessageFlags.IsComponentsV2);
 	return await message.edit(

@@ -7,8 +7,8 @@ import type { Panel } from "../tickets/panel";
 export type Translation = ReturnType<typeof ln>;
 
 interface BaseSession {
-	/** What the wizard displays: the ticket itself, or its public message */
-	view: "ticket" | "panel";
+	/** What the wizard displays: the ticket, its public message, or the types of this message */
+	view: "ticket" | "panel" | "types";
 	panel: Panel;
 	/** Shown once, on the next display of the wizard */
 	error?: string;
@@ -44,8 +44,8 @@ export type TicketSession = CreateSession | TemplateSession;
 export type Session = TicketSession | PanelSession;
 
 /**
- * Custom ids of the wizard. "edit", "remove" and "field" are followed by the field index,
- * and "new" by the id of the channel of the template
+ * Custom ids of the wizard. "edit", "remove", "choices" and "field" are followed by the
+ * field index, "type" by the index of the type, and "new" by the id of the channel of the template
  */
 export const ID = {
 	new: "wizard:new",
@@ -54,11 +54,15 @@ export const ID = {
 	edit: "wizard:edit",
 	remove: "wizard:remove",
 	field: "wizard:field",
-	ping: "wizard:ping",
+	choices: "wizard:choices",
+	options: "wizard:options",
 	view: "wizard:view",
 	content: "wizard:content",
 	look: "wizard:look",
-	button: "wizard:button",
+	types: "wizard:types",
+	type: "wizard:type",
+	addType: "wizard:addType",
+	menu: "wizard:menu",
 	send: "wizard:send",
 	save: "wizard:save",
 	cancel: "wizard:cancel",
@@ -110,7 +114,7 @@ export function channelLabel(ul: Translation, channel?: string) {
 export function addFeedback(container: Djs.ContainerBuilder, { error, info }: Session) {
 	const content = error ? `❌ ${error}` : info;
 	if (content)
-		container.addTextDisplayComponents((text) => text.setContent(truncate(content, 300)));
+		container.addTextDisplayComponents((text) => text.setContent(truncate(content, 600)));
 }
 
 /** Replace the wizard once it is over */

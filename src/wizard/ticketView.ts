@@ -1,13 +1,16 @@
 import * as Djs from "discord.js";
 
 import {
-	DEFAULT_VARIABLES,
+	MAX_CHOICES,
 	MAX_FIELDS,
 	TEMPLATE_TYPES,
 	type TemplateModals,
 	type Ticket,
 } from "../interface";
+import { canReadMessages } from "../tickets/logs";
 import { MAX_TEXT } from "../tickets/panel";
+import { unknownVariables } from "../tickets/variables";
+import { isTextChannel } from "../utils/channel";
 import {
 	addFeedback,
 	button,
@@ -23,6 +26,7 @@ import {
 export const NEW_FIELD = "new";
 
 const MAX_SELECTED_ROLES = 25;
+const MAX_CHOICE_LENGTH = 100;
 
 /** The title, message and channel aren't saved in the template: only asked on creation */
 export function generalModal(
@@ -117,23 +121,160 @@ export function fieldModal(ul: Translation, target: string, field?: TemplateModa
 		);
 }
 
-/** Variables of the thread name that would be left as is, because nothing defines them */
-function unknownVariables(ticket: Ticket) {
-	const known = new Set<string>([
-		...DEFAULT_VARIABLES,
-		...ticket.fields.map((field) => field.id.toLowerCase()),
-	]);
-	const variables = [...ticket.threadName.matchAll(/{{([^{}]*)}}/g)];
-	return variables
-		.filter(([, name]) => !known.has(name.toLowerCase()))
-		.map(([variable]) => variable);
+export function choicesModal(ul: Translation, target: string, field: TemplateModals) {
+	return new Djs.ModalBuilder()
+		.setCustomId(`${ID.choices}:${target}`)
+		.setTitle(ul("wizard.choices.title"))
+		.addLabelComponents((label) =>
+			label
+				.setLabel(ul("wizard.choices.label"))
+				.setDescription(
+					ul("wizard.choices.help", { max: MAX_CHOICES, length: MAX_CHOICE_LENGTH })
+				)
+				.setTextInputComponent(
+					textInput("choices", {
+						value: field.options?.join("\n"),
+						max: 4000,
+						style: Djs.TextInputStyle.Paragraph,
+					})
+				)
+		);
+}
+
+/** Return an error if the choices are refused */
+export function readChoices(
+	{ fields }: Djs.ModalSubmitInteraction,
+	field: TemplateModals,
+	ul: Translation
+): string | undefined {
+	const lines = fields.getTextInputValue("choices").split("\n");
+	const options = [...new Set(lines.map((line) => line.trim()).filter(Boolean))];
+	const isValid =
+		options.length > 0 &&
+		options.length <= MAX_CHOICES &&
+		options.every((option) => option.length <= MAX_CHOICE_LENGTH);
+	if (!isValid)
+		return ul("wizard.choices.error", { max: MAX_CHOICES, length: MAX_CHOICE_LENGTH });
+	field.options = options;
+}
+
+export function optionsModal(ul: Translation, { ticket }: TicketSession) {
+	return new Djs.ModalBuilder()
+		.setCustomId(ID.options)
+		.setTitle(ul("wizard.options.title"))
+		.addLabelComponents(
+			new Djs.LabelBuilder()
+				.setLabel(ul("wizard.options.welcome.label"))
+				.setDescription(ul("wizard.options.welcome.help", { example: "{{nickname}}" }))
+				.setTextInputComponent(
+					textInput("welcome", {
+						value: ticket.welcome,
+						max: 2000,
+						style: Djs.TextInputStyle.Paragraph,
+						required: false,
+					})
+				),
+			new Djs.LabelBuilder()
+				.setLabel(ul("wizard.options.maxOpen.label"))
+				.setDescription(ul("wizard.options.maxOpen.help"))
+				.setTextInputComponent(
+					textInput("maxOpen", {
+						value: ticket.maxOpen?.toString(),
+						max: 2,
+						required: false,
+					})
+				),
+			new Djs.LabelBuilder()
+				.setLabel(ul("wizard.options.logs.label"))
+				.setDescription(ul("wizard.options.logs.help"))
+				.setChannelSelectMenuComponent((menu) =>
+					menu
+						.setCustomId("logs")
+						.setChannelTypes(Djs.ChannelType.GuildText)
+						.setRequired(false)
+						.setMinValues(0)
+						.setDefaultChannels(ticket.logs ? [ticket.logs] : [])
+				),
+			new Djs.LabelBuilder()
+				.setLabel(ul("wizard.options.transcript.label"))
+				.setDescription(ul("wizard.options.transcript.help"))
+				.setCheckboxComponent((checkbox) =>
+					checkbox.setCustomId("transcript").setDefault(!!ticket.transcript)
+				),
+			new Djs.LabelBuilder()
+				.setLabel(ul("wizard.options.ping.label"))
+				.setDescription(ul("wizard.options.ping.help"))
+				.setCheckboxComponent((checkbox) =>
+					checkbox.setCustomId("ping").setDefault(!!ticket.ping)
+				)
+		);
+}
+
+/** Return an error if an answer is refused: the other ones are still applied */
+export function readOptions(
+	{ fields, guild, client }: Djs.ModalSubmitInteraction,
+	ticket: Ticket,
+	ul: Translation
+): string | undefined {
+	const errors: string[] = [];
+	ticket.welcome = fields.getTextInputValue("welcome").trim() || undefined;
+	ticket.ping = fields.getCheckbox("ping");
+
+	const maxOpen = fields.getTextInputValue("maxOpen").trim();
+	if (/^\d*$/.test(maxOpen)) ticket.maxOpen = Number(maxOpen) || undefined;
+	else errors.push(ul("wizard.options.error.maxOpen"));
+
+	const id = fields.getSelectedChannels("logs")?.firstKey();
+	const channel = id && guild?.channels.cache.get(id);
+	if (!id) ticket.logs = undefined;
+	else if (
+		channel &&
+		isTextChannel(channel) &&
+		channel
+			.permissionsFor(client.user)
+			?.has([
+				Djs.PermissionFlagsBits.ViewChannel,
+				Djs.PermissionFlagsBits.SendMessages,
+				Djs.PermissionFlagsBits.EmbedLinks,
+				Djs.PermissionFlagsBits.AttachFiles,
+			])
+	)
+		ticket.logs = id;
+	else errors.push(ul("wizard.options.error.logs", { channel: `<#${id}>` }));
+
+	const transcript = fields.getCheckbox("transcript");
+	ticket.transcript = transcript && !!ticket.logs;
+	if (transcript && !ticket.logs) errors.push(ul("wizard.options.error.transcript"));
+	else if (transcript && !canReadMessages(client))
+		errors.push(ul("wizard.options.error.intent"));
+	return errors.join("\n") || undefined;
+}
+
+/** Check what would prevent the ticket from being opened */
+export function ticketError(ul: Translation, { ticket }: TicketSession) {
+	const field = ticket.fields.find(
+		({ type, options }) => type === "choice" && !options?.length
+	);
+	return field && ul("wizard.choices.missing", { field: field.name });
+}
+
+function optionsSummary(ul: Translation, ticket: Ticket) {
+	const { welcome, maxOpen, logs, transcript, ping } = ticket;
+	const options = [
+		ping && ul("wizard.options.ping.label"),
+		maxOpen && ul("wizard.options.maxOpen.short", { max: maxOpen }),
+		logs && `${ul("wizard.options.logs.label")} <#${logs}>`,
+		transcript && ul("wizard.options.transcript.label"),
+		welcome && ul("wizard.options.welcome.label"),
+	].filter(Boolean);
+	return options.length ? options.join(" · ") : ul("wizard.options.none");
 }
 
 export function ticketView(ul: Translation, session: TicketSession) {
 	const { ticket, panel, mode } = session;
 	// The texts of a message can't exceed 4000 characters in total
 	const heading = [`## ${truncate(panel.title || "Ticket", MAX_TEXT.title)}`];
-	if (panel.description) heading.push(truncate(panel.description, 1000));
+	if (panel.description) heading.push(truncate(panel.description, 500));
 	const infos = [
 		`**${ul("wizard.threadName.label")}** : \`${truncate(ticket.threadName, 200)}\``,
 		`**${ul("wizard.roles.label")}** : ${ticket.roles
@@ -145,7 +286,11 @@ export function ticketView(ul: Translation, session: TicketSession) {
 		infos.push(`**${ul("wizard.channel.label")}** : <#${panel.channel}>`);
 	if (mode === "create")
 		infos.push(`**${ul("wizard.templateChannel")}** : <#${session.templateChannel}>`);
-	const unknown = unknownVariables(ticket);
+	infos.push(`**${ul("wizard.options.title")}** : ${optionsSummary(ul, ticket)}`);
+	const unknown = unknownVariables(
+		`${ticket.threadName} ${ticket.welcome ?? ""}`,
+		ticket.fields.map((field) => field.id)
+	);
 	if (unknown.length)
 		infos.push(
 			`⚠️ ${ul("wizard.unknownVariables", { variables: truncate(unknown.join(", "), 200) })}`
@@ -170,24 +315,32 @@ export function ticketView(ul: Translation, session: TicketSession) {
 		if (field.required) details.push(ul("wizard.field.required"));
 		const lines = [`**${truncate(field.name, 45)}** — ${details.join(" · ")}`];
 		if (field.description) lines.push(`-# ${truncate(field.description, 100)}`);
-		container
-			.addTextDisplayComponents((text) => text.setContent(lines.join("\n")))
-			.addActionRowComponents<Djs.ButtonBuilder>((row) =>
-				row.addComponents(
-					button(`${ID.edit}:${index}`, ul("wizard.edit")),
-					button(`${ID.remove}:${index}`, ul("wizard.remove"))
+		const buttons = [
+			button(`${ID.edit}:${index}`, ul("wizard.edit")),
+			button(`${ID.remove}:${index}`, ul("wizard.remove")),
+		];
+		if (field.type === "choice") {
+			const choices = field.options?.join(", ");
+			lines.push(choices ? truncate(choices, 100) : `⚠️ ${ul("wizard.choices.empty")}`);
+			buttons.push(
+				button(`${ID.choices}:${index}`, ul("wizard.choices.title")).setStyle(
+					choices ? Djs.ButtonStyle.Secondary : Djs.ButtonStyle.Primary
 				)
 			);
+		}
+		container
+			.addTextDisplayComponents((text) => text.setContent(lines.join("\n")))
+			.addActionRowComponents<Djs.ButtonBuilder>((row) => row.addComponents(buttons));
 	});
 
-	container.addSeparatorComponents((separator) => separator);
+	// 39 components at most with the feedback, for a maximum of 40
 	addFeedback(container, session);
 	container.addActionRowComponents<Djs.ButtonBuilder>((row) =>
 		row.addComponents(
 			button(ID.add, ul("wizard.field.add"), Djs.ButtonStyle.Primary).setDisabled(
 				ticket.fields.length >= MAX_FIELDS
 			),
-			button(ID.ping, ul(ticket.ping ? "wizard.ping.on" : "wizard.ping.off")),
+			button(ID.options, ul("wizard.options.title")),
 			button(
 				ID.view,
 				ul(mode === "create" ? "wizard.panel.open" : "wizard.panel.resend")

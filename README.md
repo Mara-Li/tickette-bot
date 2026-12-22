@@ -9,7 +9,9 @@ Tickette is a Discord bot that creates customizable ticket systems using threads
 **Key Features:**
 - **No Database Required** - All templates are stored as JSON files in your Discord server for maximum security
 - **Thread-Based Tickets** - Easy management with Discord's native thread features (archive, add users, delete)
-- **Customizable Fields** - Create modal forms with various input types
+- **Customizable Fields** - Create modal forms with various input types, including lists of choices and files
+- **Several Ticket Types per Message** - As buttons or as a menu
+- **Close Button, Limits and Logs** - Close and reopen tickets, limit them per member, and follow them in a channel
 - **Dynamic Thread Names** - Use templates with variables that get replaced by user input
 
 > [!important]
@@ -25,10 +27,11 @@ A **template** is a blueprint for creating tickets. Each template contains:
 - **Thread Name Template** - Pattern for naming the ticket thread (e.g., `{{type}} | {{nickname}}`)
 - **Role(s)** - Role(s) automatically added to the ticket thread
 - **Optional Fields** - Custom form fields shown in the modal
+- **Options** - Welcome message, limit per member, logs (see [the options](#ticket-options))
 
 ## What are Fields?
 
-**Fields** are the input elements shown in the modal when a user opens a ticket. They allow you to collect information that can be used in the thread name.
+**Fields** are the input elements shown in the modal when a user opens a ticket. They allow you to collect information that can be used in the thread name and the welcome message.
 
 ### Field Properties
 
@@ -36,7 +39,7 @@ Each field has the following properties:
 
 | Property      | Required | Description                                                           | Example                       |
 |---------------|----------|-----------------------------------------------------------------------|-------------------------------|
-| `id`          | ❌ No     | Unique identifier used as a variable in thread names (e.g., `{{id}}`). Automatic if empty | `type`, `issue`, `username`   |
+| `id`          | ❌ No     | Unique identifier used as a variable (e.g., `{{id}}`). Automatic if empty | `type`, `issue`, `username`   |
 | `name`        | ✅ Yes    | The question or label shown to the user (max 45 characters)           | "What is your problem?"       |
 | `description` | ❌ No     | Help text shown under the question (max 100 characters)               | "Describe your issue briefly" |
 | `required`    | ❌ No     | Whether the field must be filled (default: `false`)                   | `true` or `false`             |
@@ -46,8 +49,10 @@ Each field has the following properties:
 
 | Type          | Description            | Max Length      |
 |---------------|------------------------|-----------------|
-| `short`       | Single-line text input | 100 characters  |
+| `short`       | Single-line text input | 4000 characters |
 | `paragraph`   | Multi-line text input  | 4000 characters |
+| `choice`      | One answer among a list | 25 choices of 100 characters |
+| `file`        | File upload (sent again in the ticket) | 5 files |
 | `user`        | User selector          | N/A             |
 | `role`        | Role selector          | N/A             |
 | `mention`     | User or role selector  | N/A             |
@@ -68,7 +73,7 @@ When a user fills in "Technical Support" and their nickname is "John", the threa
 
 ## Built-in Template Variables
 
-You can use these pre-defined variables in your thread name template without creating fields:
+You can use these pre-defined variables in the thread name and the welcome message without creating fields:
 
 | Variable       | Description                             | Example                  |
 |----------------|-----------------------------------------|--------------------------|
@@ -76,8 +81,33 @@ You can use these pre-defined variables in your thread name template without cre
 | `{{username}}` | User's Discord username (without @)     | "johndoe"                |
 | `{{display}}`  | Server nickname (if set) or global name | "Johnny" or "JohnDoe123" |
 | `{{user_id}}`  | User's Discord ID (snowflake)           | "123456789012345678"     |
-| `{{date}}`     | Current date                            | "2025-10-10"             |
+| `{{date}}`     | Current date                            | "10/12/2025" (DD/MM/YYYY) |
 | `{{time}}`     | Current time (24h format)               | "14:30"                  |
+
+## Ticket Options
+
+| Option               | Description                                                                          |
+|----------------------|--------------------------------------------------------------------------------------|
+| Welcome message      | First message of the ticket, with the same variables as the thread name              |
+| Limit per member     | How many tickets of this type a member can have open at the same time                |
+| Logs                 | Channel where the bot reports the tickets being opened, closed and reopened          |
+| Copy of the messages | Text file with the messages of the ticket, sent in the logs when it is closed         |
+| Ping the roles       | Otherwise, the roles are added to the ticket without notification                    |
+
+> [!important]
+> The copy of the messages needs the **Message Content** intent: enable it in the [Discord developer portal](https://discord.com/developers/applications) (Bot > Privileged Gateway Intents), then restart the bot. Without it, Discord hides the messages from the bot, and no copy is made.
+
+---
+
+# Closing a Ticket
+
+Each ticket starts with a **"Close the ticket"** button. The member who opened the ticket, its roles, and the members with the `Manage Threads` permission can use it, with an optional reason. The thread is then locked and archived.
+
+The roles of the ticket and the members with the `Manage Threads` permission can **reopen** it, from the closing message or from the logs.
+
+> [!note]
+> - The bot needs the `Manage Threads` permission to lock the thread. Without it, the ticket is only archived
+> - A thread archived by Discord after a period of inactivity doesn't count in the limit per member
 
 ---
 
@@ -111,9 +141,10 @@ The command opens a form, then a panel only you can see.
 2. **Complete the ticket type from the panel**
    - **Edit** the general information, or any field
    - **Add a field** (up to 5), or **remove** one
-   - Choose if the roles are **pinged** when a ticket is created
+   - Write the **choices** of a list, with the button next to the field
+   - Set the [**options**](#ticket-options) of the ticket
    - Change the **look of the message**, with a live preview (see [the options](#on-the-public-message))
-   - The panel warns you when the thread name uses a variable that no field defines
+   - The panel warns you when the thread name or the welcome message uses a variable that no field defines
 3. **Click on "Create"**: the template is saved and pinned in its channel, and the message with the button is sent in the ticket channel
 
 > [!note]
@@ -127,7 +158,7 @@ Right-click on a message, then **Apps > Edit ticket**. What you can edit depends
 
 ### On the template
 
-The template is the message with the `ticket.json` file. The panel of `/new` opens again, to edit the thread name, the roles, the ping and the fields. Click on "Save" to update the template: the existing ticket buttons use it immediately.
+The template is the message with the `ticket.json` file. The panel of `/new` opens again, to edit the thread name, the roles, the options and the fields. Click on "Save" to update the template: the existing ticket buttons use it immediately.
 
 If the public message was deleted, **"Send the message again"** creates a new one.
 
@@ -139,9 +170,18 @@ The public message is the one with the button to create a ticket. A preview is u
 |--------|--------------------------------------------------------------------------------------|
 | Text   | Title, message (max 3500 characters), footer, and channel                            |
 | Look   | Color, thumbnail and banner. The images are uploaded from the form (max 10 MB)       |
-| Button | Text, emoji (standard, or the name of an emoji of the server), and color             |
+| Types of tickets | Text, emoji (standard, or the name of an emoji of the server) and color of each button. See below |
 
 The color of the message can be an hexadecimal value (`#FF5733`), an RGB value (`(255, 87, 51)`), or a color name (`Red`).
+
+#### Several types of tickets on the same message
+
+1. Create each type with `/new`
+2. Edit one of the public messages, then open **"Types of tickets"**
+3. **Add a type**: choose a pinned template, or paste the link of the message with its `ticket.json` file
+4. Choose to display them as **buttons**, or as a **menu** with a description for each type
+
+A message can have up to 10 types. Removing one from the message keeps its template. You can then delete the public messages you no longer need.
 
 > [!note]
 > When you choose another channel, the message is sent there and the original one is deleted.

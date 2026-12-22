@@ -1,12 +1,22 @@
 import * as Djs from "discord.js";
 
+import { MAX_CHOICES } from "../interface";
 import {
 	BUTTON_STYLES,
 	buildPanel,
+	defaultType,
 	MAX_TEXT,
+	MAX_TYPES,
 	type Panel,
 	type PanelButtonStyle,
 } from "../tickets/panel";
+import {
+	fetchTemplate,
+	formatRef,
+	isTemplate,
+	parseRef,
+	templateName,
+} from "../tickets/template";
 import { formatColor, parseColor } from "../utils/color";
 import {
 	addFeedback,
@@ -22,6 +32,7 @@ import {
 /** Upload limit of the bots */
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const IMAGES = ["thumbnail", "image"] as const;
+const MAX_TYPE_LABEL = 80;
 /** Leaves room for the texts of the wizard in the 4000 characters of the message */
 const MAX_PREVIEW = 2500;
 
@@ -139,19 +150,22 @@ export function readLook(
 	return error;
 }
 
-export function buttonModal(ul: Translation, { button }: Panel) {
-	return new Djs.ModalBuilder()
-		.setCustomId(ID.button)
-		.setTitle(ul("wizard.panel.button"))
+export function typeModal(ul: Translation, { types }: Panel, index: number) {
+	const type = types[index];
+	const modal = new Djs.ModalBuilder()
+		.setCustomId(`${ID.type}:${index}`)
+		.setTitle(ul("wizard.types.edit"))
 		.addLabelComponents(
 			new Djs.LabelBuilder()
-				.setLabel(ul("wizard.panel.label"))
-				.setTextInputComponent(textInput("label", { value: button.label, max: 80 })),
+				.setLabel(ul("wizard.types.label"))
+				.setTextInputComponent(
+					textInput("label", { value: type.label, max: MAX_TYPE_LABEL })
+				),
 			new Djs.LabelBuilder()
 				.setLabel(ul("wizard.panel.emoji.label"))
 				.setDescription(ul("wizard.panel.emoji.help"))
 				.setTextInputComponent(
-					textInput("emoji", { value: button.emoji, max: 100, required: false })
+					textInput("emoji", { value: type.emoji, max: 100, required: false })
 				),
 			new Djs.LabelBuilder()
 				.setLabel(ul("wizard.panel.style.label"))
@@ -160,25 +174,139 @@ export function buttonModal(ul: Translation, { button }: Panel) {
 						BUTTON_STYLES.map((style) => ({
 							label: ul(`wizard.panel.style.${style}`),
 							value: String(style),
-							default: style === button.style,
+							default: style === type.style,
 						}))
 					)
+				),
+			new Djs.LabelBuilder()
+				.setLabel(ul("wizard.types.description.label"))
+				.setDescription(ul("wizard.types.description.help"))
+				.setTextInputComponent(
+					textInput("description", {
+						value: type.description,
+						max: 100,
+						required: false,
+					})
 				)
 		);
+	// The type being created has no template yet: without it, no one could open the ticket
+	if (type.ref && types.length > 1)
+		modal.addLabelComponents(
+			new Djs.LabelBuilder()
+				.setLabel(ul("wizard.types.remove.label"))
+				.setDescription(ul("wizard.types.remove.help"))
+				.setCheckboxComponent((checkbox) => checkbox.setCustomId("remove"))
+		);
+	return modal;
 }
 
 /** Return an error if an answer is refused: the other ones are still applied */
-export async function readButton(
+export async function readType(
 	{ fields, guild }: Djs.ModalSubmitInteraction,
-	{ button }: Panel,
+	{ types }: Panel,
+	index: number,
 	ul: Translation
 ): Promise<string | undefined> {
-	button.label = fields.getTextInputValue("label");
-	button.style = Number(fields.getRadioGroup("style", true)) as PanelButtonStyle;
+	const type = types[index];
+	if (!type) return;
+	if (fields.fields.has("remove") && fields.getCheckbox("remove")) {
+		types.splice(index, 1);
+		return;
+	}
+	type.label = fields.getTextInputValue("label");
+	type.description = fields.getTextInputValue("description") || undefined;
+	type.style = Number(fields.getRadioGroup("style", true)) as PanelButtonStyle;
 	const input = fields.getTextInputValue("emoji").trim();
 	const emoji = input && (await findEmoji(input, guild));
 	if (emoji === undefined) return ul("wizard.panel.error.emoji");
-	button.emoji = emoji || undefined;
+	type.emoji = emoji || undefined;
+}
+
+function isUsed({ types }: Panel, messageId: string) {
+	return types.some(({ ref }) => ref?.messageId === messageId);
+}
+
+/** Propose the templates pinned in the channels of the known ones, or any other by its link */
+export async function addTypeModal(
+	ul: Translation,
+	guild: Djs.Guild,
+	panel: Panel,
+	channelIds: (string | undefined)[]
+) {
+	const known = panel.types.map(({ ref }) => ref?.channelId);
+	const channels = [...new Set([...channelIds, ...known])]
+		.map((id) => id && guild.channels.cache.get(id))
+		.filter((channel) => channel instanceof Djs.TextChannel)
+		// The modal must be opened in less than 3 seconds
+		.slice(0, 3);
+	const pins = await Promise.all(
+		channels.map((channel) =>
+			channel.messages
+				.fetchPins()
+				.then(({ items }) => items.map(({ message }) => message))
+				.catch((error) => {
+					console.error(error);
+					return [];
+				})
+		)
+	);
+	const templates = pins
+		.flat()
+		.filter((message) => isTemplate(message) && !isUsed(panel, message.id))
+		.slice(0, MAX_CHOICES);
+
+	const modal = new Djs.ModalBuilder()
+		.setCustomId(ID.addType)
+		.setTitle(ul("wizard.types.add"));
+	if (templates.length)
+		modal.addLabelComponents(
+			new Djs.LabelBuilder()
+				.setLabel(ul("wizard.types.template"))
+				.setStringSelectMenuComponent((menu) =>
+					menu
+						.setCustomId("template")
+						.setRequired(false)
+						.addOptions(
+							templates.map((message) => ({
+								label: truncate(templateName(message) || "Ticket", 100),
+								description: truncate(`#${message.channel.name}`, 100),
+								value: formatRef({
+									channelId: message.channelId,
+									messageId: message.id,
+								}),
+							}))
+						)
+				)
+		);
+	return modal.addLabelComponents(
+		new Djs.LabelBuilder()
+			.setLabel(ul("wizard.types.link.label"))
+			.setDescription(ul("wizard.types.link.help"))
+			.setTextInputComponent(
+				textInput("link", { max: 200, required: templates.length === 0 })
+			)
+	);
+}
+
+export async function readAddedType(
+	{ fields, guild }: Djs.ModalSubmitInteraction,
+	panel: Panel,
+	ul: Translation
+): Promise<string | undefined> {
+	const link = fields.getTextInputValue("link").trim();
+	const [, guildId, channelId, messageId] =
+		/\/channels\/(\d+)\/(\d+)\/(\d+)/.exec(link) ?? [];
+	const [selected] = fields.fields.has("template")
+		? fields.getStringSelectValues("template")
+		: [];
+	const ref = link ? channelId && { channelId, messageId } : parseRef(selected);
+	const isHere = !link || guildId === guild?.id;
+	const template = ref && isHere && guild && (await fetchTemplate(ref, guild));
+	if (!ref || !template) return ul("wizard.types.error.notFound");
+	if (isUsed(panel, ref.messageId)) return ul("wizard.types.error.used");
+	if (panel.types.length >= MAX_TYPES) return ul("wizard.types.error.tooMany");
+	const label = templateName(template) || ul("modal.button");
+	panel.types.push(defaultType(truncate(label, MAX_TYPE_LABEL), ref));
 }
 
 /** Discord refuses the whole message if the emoji of a button is not valid */
@@ -205,7 +333,11 @@ export function panelView(ul: Translation, session: Session) {
 		row.addComponents(
 			button(ID.content, ul("wizard.panel.content"), Djs.ButtonStyle.Primary),
 			button(ID.look, ul("wizard.panel.look"), Djs.ButtonStyle.Primary),
-			button(ID.button, ul("wizard.panel.button"), Djs.ButtonStyle.Primary)
+			button(
+				ID.types,
+				ul("wizard.types.open", { number: panel.types.length }),
+				Djs.ButtonStyle.Primary
+			)
 		)
 	);
 
@@ -223,5 +355,33 @@ export function panelView(ul: Translation, session: Session) {
 	);
 
 	const description = panel.description && truncate(panel.description, MAX_PREVIEW);
-	return [buildPanel({ ...panel, description }), controls];
+	return [buildPanel({ ...panel, description }, { preview: true }), controls];
+}
+
+/** The types of tickets that can be opened from the public message */
+export function typesView(ul: Translation, session: Session) {
+	const { types, menu } = session.panel;
+	const container = new Djs.ContainerBuilder().addTextDisplayComponents((text) =>
+		text.setContent(`## ${ul("wizard.types.title")}\n-# ${ul("wizard.types.help")}`)
+	);
+	types.forEach((type, index) => {
+		const emoji = type.emoji ? `${type.emoji} ` : "";
+		const lines = [`${emoji}**${type.label}**`];
+		if (type.description) lines.push(`-# ${type.description}`);
+		container.addSectionComponents((section) =>
+			section
+				.addTextDisplayComponents((text) => text.setContent(lines.join("\n")))
+				.setButtonAccessory(button(`${ID.type}:${index}`, ul("wizard.edit")))
+		);
+	});
+	addFeedback(container, session);
+	return container.addActionRowComponents<Djs.ButtonBuilder>((row) =>
+		row.addComponents(
+			button(ID.addType, ul("wizard.types.add"), Djs.ButtonStyle.Primary).setDisabled(
+				types.length >= MAX_TYPES
+			),
+			button(ID.menu, ul(menu ? "wizard.types.asMenu" : "wizard.types.asButtons")),
+			button(ID.view, ul("wizard.back"))
+		)
+	);
 }

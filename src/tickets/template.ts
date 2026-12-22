@@ -12,7 +12,21 @@ import {
 
 import type { Ticket } from "../interface";
 import { isTextChannel } from "../utils/channel";
-import type { TemplateRef } from "./panel";
+
+/** Where the template of a ticket is saved */
+export interface TemplateRef {
+	channelId: string;
+	messageId: string;
+}
+
+export function formatRef({ channelId, messageId }: TemplateRef) {
+	return `${channelId}:${messageId}`;
+}
+
+export function parseRef(text = ""): TemplateRef | undefined {
+	const [, channelId, messageId] = /^(\d+):(\d+)$/.exec(text) ?? [];
+	return channelId ? { channelId, messageId } : undefined;
+}
 
 const TEMPLATE_FILE = "ticket.json";
 const TEMPLATE_PREFIX = "__Template__ : ";
@@ -72,7 +86,11 @@ export async function fetchTemplate(
 	}
 }
 
+/** The ticket and its name, or undefined if the template was deleted */
 export async function fetchTicket(ref: TemplateRef, guild: Guild) {
 	const message = await fetchTemplate(ref, guild);
-	return message && (await readTicket(message));
+	const ticket = message && (await readTicket(message));
+	return ticket && { ticket, name: templateName(message) };
 }
+
+export type SavedTicket = NonNullable<Awaited<ReturnType<typeof fetchTicket>>>;

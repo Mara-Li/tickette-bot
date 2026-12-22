@@ -15,23 +15,37 @@ import {
 import { ln } from "../locales";
 import {
 	defaultPanel,
+	defaultType,
 	MAX_TEXT,
-	readPanel,
+	type Panel,
 	sendPanel,
 	updatePanel,
 } from "../tickets/panel";
 import { createFile, templateContent, templateName } from "../tickets/template";
 import { isTextChannel } from "../utils/channel";
 import {
-	buttonModal,
+	addTypeModal,
 	contentModal,
 	lookModal,
 	panelView,
-	readButton,
+	readAddedType,
 	readContent,
 	readLook,
+	readType,
+	typeModal,
+	typesView,
 } from "./panelView";
-import { fieldModal, generalModal, NEW_FIELD, ticketView } from "./ticketView";
+import {
+	choicesModal,
+	fieldModal,
+	generalModal,
+	NEW_FIELD,
+	optionsModal,
+	readChoices,
+	readOptions,
+	ticketError,
+	ticketView,
+} from "./ticketView";
 import {
 	type CreateSession,
 	ID,
@@ -88,15 +102,17 @@ export async function startTemplateEdition(
 	ticket: Ticket
 ) {
 	const ul = ln(interaction.locale);
-	const panel = defaultPanel(templateName(template), ul("modal.button"));
+	const ref = { channelId: template.channelId, messageId: template.id };
+	const type = defaultType(ul("modal.button"), ref);
+	const panel = defaultPanel(templateName(template), type);
 	await open(interaction, { mode: "template", view: "ticket", ticket, template, panel });
 }
 
 export async function startPanelEdition(
 	interaction: Djs.MessageContextMenuCommandInteraction,
-	target: Djs.Message<true>
+	target: Djs.Message<true>,
+	panel: Panel
 ) {
-	const panel = readPanel(target, ln(interaction.locale)("modal.button"));
 	await open(interaction, { mode: "panel", view: "panel", panel, target });
 }
 
@@ -108,7 +124,7 @@ export async function handleWizard(interaction: WizardInteraction) {
 			view: "ticket",
 			templateChannel: interaction.customId.slice(ID.new.length + 1),
 			ticket: { fields: [], roles: [], threadName: "", ping: false },
-			panel: defaultPanel("", ul("modal.button")),
+			panel: defaultPanel("", defaultType(ul("modal.button"))),
 		};
 		readGeneral(interaction, session);
 		await open(interaction, session);
@@ -140,16 +156,32 @@ async function handleButton(
 ) {
 	const ul = ln(interaction.locale);
 	const { panel } = session;
-	switch (interaction.customId) {
+	const [, action, target] = interaction.customId.split(":");
+	switch (`wizard:${action}`) {
 		case ID.view:
-			session.view = session.view === "ticket" ? "panel" : "ticket";
+			// Also goes back from the types to the message
+			session.view = session.view === "panel" ? "ticket" : "panel";
+			break;
+		case ID.types:
+			session.view = "types";
+			break;
+		case ID.type:
+			return await interaction.showModal(typeModal(ul, panel, Number(target)));
+		case ID.addType: {
+			if (!interaction.guild) return;
+			const templateChannel =
+				session.mode === "create" ? session.templateChannel : interaction.channelId;
+			return await interaction.showModal(
+				await addTypeModal(ul, interaction.guild, panel, [templateChannel])
+			);
+		}
+		case ID.menu:
+			panel.menu = panel.menu ? undefined : ul("wizard.types.placeholder");
 			break;
 		case ID.content:
 			return await interaction.showModal(contentModal(ul, panel));
 		case ID.look:
 			return await interaction.showModal(lookModal(ul, panel));
-		case ID.button:
-			return await interaction.showModal(buttonModal(ul, panel));
 		case ID.cancel:
 			endSession(id);
 			return await display(interaction, [notice(ul("wizard.cancelled"))]);
@@ -194,9 +226,15 @@ async function handleTicketButton(
 			// The indexes changed
 			session.rejected = undefined;
 			break;
-		case ID.ping:
-			ticket.ping = !ticket.ping;
-			break;
+		case ID.options:
+			await interaction.showModal(optionsModal(ul, session));
+			return true;
+		case ID.choices: {
+			const field = ticket.fields[Number(target)];
+			if (!field) break;
+			await interaction.showModal(choicesModal(ul, target, field));
+			return true;
+		}
 	}
 	return false;
 }
@@ -204,20 +242,23 @@ async function handleTicketButton(
 async function handleModal(interaction: Djs.ModalSubmitInteraction, session: Session) {
 	const ul = ln(interaction.locale);
 	const previous = structuredClone(session.panel);
-	switch (interaction.customId) {
+	const [, action, target] = interaction.customId.split(":");
+	switch (`wizard:${action}`) {
 		case ID.content:
 			readContent(interaction, session.panel);
 			break;
 		case ID.look:
 			session.error = readLook(interaction, session.panel, ul);
 			break;
-		case ID.button:
-			session.error = await readButton(interaction, session.panel, ul);
+		case ID.type:
+			session.error = await readType(interaction, session.panel, Number(target), ul);
+			break;
+		case ID.addType:
+			session.error = await readAddedType(interaction, session.panel, ul);
 			break;
 		default:
 			if (session.mode === "panel") return;
-			if (interaction.customId === ID.general) readGeneral(interaction, session);
-			else saveField(interaction, session);
+			handleTicketModal(interaction, session);
 	}
 	try {
 		await display(interaction, view(ul, session));
@@ -227,6 +268,31 @@ async function handleModal(interaction: Djs.ModalSubmitInteraction, session: Ses
 		session.panel = previous;
 		session.error = ul("wizard.panel.error.refused");
 		await display(interaction, view(ul, session));
+	}
+}
+
+function handleTicketModal(
+	interaction: Djs.ModalSubmitInteraction,
+	session: TicketSession
+) {
+	const ul = ln(interaction.locale);
+	const { ticket } = session;
+	const [, action, target] = interaction.customId.split(":");
+	switch (`wizard:${action}`) {
+		case ID.general:
+			readGeneral(interaction, session);
+			break;
+		case ID.options:
+			session.error = readOptions(interaction, ticket, ul);
+			break;
+		case ID.choices: {
+			const field = ticket.fields[Number(target)];
+			if (field) session.error = readChoices(interaction, field, ul);
+			break;
+		}
+		case ID.field:
+			saveField(interaction, session);
+			break;
 	}
 }
 
@@ -259,13 +325,15 @@ function saveField(interaction: Djs.ModalSubmitInteraction, session: TicketSessi
 	);
 
 	const answers = interaction.fields;
+	const type = answers.getRadioGroup("type", true) as TemplateType;
 	const field: TemplateModals = {
 		id: answers.getTextInputValue("id").trim() || defaultId(ul("common.field"), others),
 		name: answers.getTextInputValue("name"),
 		description: answers.getTextInputValue("description"),
-		type: answers.getRadioGroup("type", true) as TemplateType,
+		type,
 		required: answers.getCheckbox("required"),
 	};
+	if (type === "choice") field.options = fields[index]?.options;
 
 	if (index >= MAX_FIELDS) session.error = ul("error.field.tooMuch");
 	else if (others.has(field.id.toLowerCase()))
@@ -290,7 +358,8 @@ async function save(interaction: Djs.ButtonInteraction, id: string, session: Ses
 	const ul = ln(interaction.locale);
 	const isResend = interaction.customId === ID.send;
 	const { panel, mode } = session;
-	if (isResend || mode !== "template") session.error = panelError(ul, session);
+	if (mode !== "panel" && !isResend) session.error = ticketError(ul, session);
+	if (isResend || mode !== "template") session.error ??= panelError(ul, session);
 	if (session.error) {
 		await display(interaction, view(ul, session));
 		return;
@@ -340,14 +409,11 @@ async function saveTemplate({ template, ticket }: TemplateSession, ul: Translati
 
 async function resendPanel(
 	{ guild }: Djs.ButtonInteraction,
-	{ template, panel }: TemplateSession,
+	{ panel }: TemplateSession,
 	ul: Translation
 ) {
 	if (!guild) throw new Error("Not in a guild");
-	const { url } = await sendPanel(guild, panel, {
-		channelId: template.channelId,
-		messageId: template.id,
-	});
+	const { url } = await sendPanel(guild, panel);
 	return ul("wizard.panel.sent", { url });
 }
 
@@ -368,9 +434,10 @@ async function createTicket(
 	});
 	let message: Djs.Message;
 	try {
-		message = await sendPanel(interaction.guild, panel, {
-			channelId: template.channelId,
-			messageId: template.id,
+		const ref = { channelId: template.channelId, messageId: template.id };
+		message = await sendPanel(interaction.guild, {
+			...panel,
+			types: panel.types.map((type) => ({ ...type, ref: type.ref ?? ref })),
 		});
 	} catch (error) {
 		// Without its button, the template is useless
@@ -388,6 +455,7 @@ async function createTicket(
 }
 
 function view(ul: Translation, session: Session) {
+	if (session.view === "types") return [typesView(ul, session)];
 	if (session.view === "panel" || session.mode === "panel") return panelView(ul, session);
 	return [ticketView(ul, session)];
 }

@@ -26,7 +26,7 @@
 	"dependencies": {
 		"@biomejs/biome": "^2.6.11",
 		"commit-and-tag-version": "^13.6.2",
-		"discord.js": "^14.28.1",
+		"discord.js": "^14.29.0",
 		"dotenv": "^18.0.10",
 		"i18next": "^27.2.16",
 		"tslib": "^2.9.1",

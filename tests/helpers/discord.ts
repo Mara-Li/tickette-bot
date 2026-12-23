@@ -23,6 +23,7 @@ export const LOGS = "100000000000000004";
 export const PRIVATE = "100000000000000005";
 export const STAFF = "100000000000000010";
 export const MODS = "100000000000000011";
+export const BOT_ROLE = "100000000000000012";
 
 export const BOT_USER = createUser("100000000000000020", "bot", true);
 
@@ -255,6 +256,9 @@ export class FakeDiscord {
 				const message = this.addMessage(id, { ...checkMessage(body), attachments: [] });
 				return this.attach(message, files);
 			}
+			case "DELETE channels/":
+				this.threads.delete(id);
+				return;
 			case "PATCH channels/messages":
 				return this.editMessage(this.findMessage(target!, path), body, files);
 			case "DELETE channels/messages":
@@ -298,10 +302,12 @@ export class FakeDiscord {
 	private editMessage(message: APIMessage, body: Raw, files: RawFile[] = []) {
 		if (this.threads.get(message.channel_id)?.thread_metadata?.archived)
 			throw unknownError(50083, `message ${message.id}`);
-		if (body.attachments) message.attachments = [];
+		const edited = { ...message };
+		if (body.attachments) edited.attachments = [];
 		for (const key of ["content", "embeds", "components", "flags"] as const)
-			if (key in body) Object.assign(message, { [key]: body[key] ?? "" });
-		checkMessage(message);
+			if (key in body) Object.assign(edited, { [key]: body[key] ?? "" });
+		// A refused edit changes nothing
+		Object.assign(message, checkMessage(edited));
 		return this.attach(message, files);
 	}
 

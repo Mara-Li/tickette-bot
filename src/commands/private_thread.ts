@@ -82,38 +82,44 @@ export const privateThread = {
 		if (!modalSubmit) return;
 		await modalSubmit.deferReply({ flags: Djs.MessageFlags.Ephemeral });
 
-		const mentions = modalSubmit.fields.getSelectedMentionables(
-			"private_thread_mentionable",
-			false
-		);
-		const thread = await channel.threads.create({
-			name: threadName,
-			autoArchiveDuration: Djs.ThreadAutoArchiveDuration.OneHour,
-			type: Djs.ChannelType.PrivateThread,
-			invitable: true,
-			reason: lg("private_thread.audit", { user: interaction.user.displayName }),
-		});
+		try {
+			const mentions = modalSubmit.fields.getSelectedMentionables(
+				"private_thread_mentionable",
+				false
+			);
+			const thread = await channel.threads.create({
+				name: threadName,
+				autoArchiveDuration: Djs.ThreadAutoArchiveDuration.OneHour,
+				type: Djs.ChannelType.PrivateThread,
+				invitable: true,
+				reason: lg("private_thread.audit", { user: interaction.user.displayName }),
+			});
 
-		const usersToAdd = new Set<string>([interaction.user.id]);
-		// Add all users from selected roles
-		if (mentions?.roles.size) {
-			// Fetch all guild members to ensure we have the complete list
-			await interaction.guild.members.fetch();
-			for (const role of mentions.roles.values()) {
-				if (!(role instanceof Djs.Role)) continue;
-				for (const id of role.members.keys()) usersToAdd.add(id);
+			const usersToAdd = new Set<string>([interaction.user.id]);
+			// Add all users from selected roles
+			if (mentions?.roles.size) {
+				// Fetch all guild members to ensure we have the complete list
+				await interaction.guild.members.fetch();
+				for (const role of mentions.roles.values()) {
+					if (!(role instanceof Djs.Role)) continue;
+					for (const id of role.members.keys()) usersToAdd.add(id);
+				}
 			}
-		}
-		// Add all directly mentioned members
-		for (const id of mentions?.members.keys() ?? []) usersToAdd.add(id);
+			// Add all directly mentioned members
+			for (const id of mentions?.members.keys() ?? []) usersToAdd.add(id);
 
-		await Promise.all(Array.from(usersToAdd, (userId) => thread.members.add(userId)));
-		// Sent last, to notify the members mentioned in it
-		if (message)
-			await thread.send({ content: message, allowedMentions: { parse: ["users"] } });
-		await modalSubmit.editReply(
-			lg("private_thread.creating", { thread: thread.toString() })
-		);
+			await Promise.all(Array.from(usersToAdd, (userId) => thread.members.add(userId)));
+			// Sent last, to notify the members mentioned in it
+			if (message)
+				await thread.send({ content: message, allowedMentions: { parse: ["users"] } });
+			await modalSubmit.editReply(
+				lg("private_thread.creating", { thread: thread.toString() })
+			);
+		} catch (error) {
+			// The reply of the modal would stay pending
+			console.error(error);
+			await modalSubmit.editReply(`❌ ${lg("error.unknown")}`);
+		}
 	},
 };
 

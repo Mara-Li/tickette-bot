@@ -117,6 +117,16 @@ describe("/new", () => {
 		expect(textOf(saved(bot)[1])).toContain(description);
 	});
 
+	test("doesn't ask again for a removed message", async ({ bot }) => {
+		const wizard = await startWizard(bot);
+		await bot.click("wizard:view", wizard);
+		await bot.fillFrom("wizard:content", wizard, { description: "" });
+		await bot.click("wizard:view", wizard);
+		await bot.fillFrom("wizard:general", wizard, { name: "Aide" });
+		await bot.click("wizard:save", wizard);
+		expect(textOf(saved(bot)[1])).toBe("## Aide");
+	});
+
 	test("sets the look of the message during the creation", async ({ bot }) => {
 		const wizard = await startWizard(bot);
 		await bot.click("wizard:view", wizard);

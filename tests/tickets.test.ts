@@ -1,3 +1,4 @@
+import { PermissionFlagsBits } from "discord.js";
 import { describe, expect, vi } from "vitest";
 
 import {
@@ -128,6 +129,25 @@ describe("opening a ticket", () => {
 		bot.discord.messages.delete(template.id);
 		expect((await bot.click(id, panel, BOB)).text).toContain("n'existe plus");
 		expect(bot.discord.messages.has(panel.id)).toBe(true);
+	});
+
+	test("uses the default welcome message if the custom one is empty", async ({ bot }) => {
+		const { panel, id } = addTicketType(bot, {
+			fields: [createField("details")],
+			welcome: "{{details}}",
+		});
+		await bot.submit((await bot.click(id, panel, BOB)).modal);
+		expect(textOf(lastTicket(bot).control)).toContain(`<@${BOB.user.id}>`);
+	});
+
+	test("removes a ticket that can't be used", async ({ bot }) => {
+		const { panel, id } = addTicketType(bot, { maxOpen: 1, roles: [] });
+		bot.discord.failNext("POST", /channels\/\d+\/messages/);
+		const { text } = await bot.click(id, panel, BOB);
+		expect(text).not.toContain("a été créé");
+		expect(bot.discord.threads.size).toBe(0);
+		expect(bot.takeErrors()).toHaveLength(1);
+		expect((await openTicket(bot, panel, BOB)).result.text).toContain("a été créé");
 	});
 
 	test("answers to an unexpected error", async ({ bot }) => {
@@ -264,6 +284,25 @@ describe("reopening a ticket", () => {
 		await bot.click(reopenId, log, HELPER);
 		expect(thread.thread_metadata?.locked).toBe(false);
 		expect((await bot.click(reopenId, closing, HELPER)).text).toContain("déjà ouvert");
+	});
+
+	test("ignores a double click", async ({ bot }) => {
+		const { thread, closing, reopenId } = await closeTicket(bot);
+		await Promise.all([
+			bot.click(reopenId, closing, HELPER),
+			bot.click(reopenId, structuredClone(closing), HELPER),
+		]);
+		const texts = bot.discord.messagesIn(thread.id).map(textOf);
+		expect(texts.filter((text) => text.includes("Ticket rouvert"))).toHaveLength(1);
+	});
+
+	test("depends on the permissions in the thread, not in the logs", async ({ bot }) => {
+		const { thread, reopenId } = await closeTicket(bot, LOGS);
+		const log = bot.discord.messagesIn(LOGS).at(-1)!;
+		const permissions = PermissionFlagsBits.ManageThreads.toString();
+		const result = await bot.click(reopenId, log, { ...EVE, permissions });
+		expect(result.text).toContain("pas le droit");
+		expect(thread.thread_metadata?.locked).toBe(true);
 	});
 
 	test("explains that the thread was deleted", async ({ bot }) => {

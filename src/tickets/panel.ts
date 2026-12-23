@@ -358,7 +358,8 @@ export async function sendPanel(guild: Djs.Guild, panel: Panel) {
 export async function updatePanel(message: Djs.Message<true>, panel: Panel) {
 	if (panel.channel !== message.channelId) {
 		const moved = await sendPanel(message.guild, panel);
-		await message.delete();
+		// The new message is sent: an error would make the user send it twice
+		await message.delete().catch(console.error);
 		return moved;
 	}
 	const options = await panelMessage(panel);

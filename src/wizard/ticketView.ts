@@ -70,6 +70,8 @@ export function generalModal(
 				value: panel?.description,
 				max: MAX_TEXT.description,
 				style: Djs.TextInputStyle.Paragraph,
+				// It may have been removed from the message
+				required: !ticket,
 			})
 		),
 		threadName,

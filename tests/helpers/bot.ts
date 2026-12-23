@@ -23,6 +23,7 @@ import {
 } from "discord.js";
 import { test as base, expect, vi } from "vitest";
 import {
+	BOT_ROLE,
 	BOT_USER,
 	CONFIG,
 	createUser,
@@ -120,22 +121,25 @@ function role(id: string, name: string, permissions = 0n) {
 	};
 }
 
-const ROLES: Raw = {
-	[STAFF]: role(STAFF, "Staff"),
-	[MODS]: role(MODS, "Mods"),
-};
-
 const EVERYONE = PermissionsBitField.resolve([
 	"ViewChannel",
 	"SendMessages",
 	"SendMessagesInThreads",
 	"CreatePrivateThreads",
-	"ManageThreads",
-	"ManageMessages",
 	"EmbedLinks",
 	"AttachFiles",
 	"ReadMessageHistory",
 ]);
+
+const ROLES: Raw = {
+	[STAFF]: role(STAFF, "Staff"),
+	[MODS]: role(MODS, "Mods"),
+	[BOT_ROLE]: role(
+		BOT_ROLE,
+		"Bot",
+		PermissionsBitField.resolve(["ManageThreads", "ManageMessages"])
+	),
+};
 
 function rawMember({ user, roles, permissions }: Member) {
 	return { user, roles, permissions, joined_at: new Date().toISOString(), flags: 0 };
@@ -179,7 +183,7 @@ export class Bot {
 			roles: [role(GUILD, "@everyone", EVERYONE), ...Object.values(ROLES)],
 			channels: [...discord.channels.values()],
 			members: [
-				rawMember({ user: BOT_USER, roles: [], permissions: "0" }),
+				rawMember({ user: BOT_USER, roles: [BOT_ROLE], permissions: "0" }),
 				rawMember(HELPER),
 			],
 			features: [],

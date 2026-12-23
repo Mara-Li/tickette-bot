@@ -15,8 +15,8 @@ const MAX_REASON = 1000;
 type CloseInteraction =
 	Djs.ButtonInteraction<"cached"> | Djs.ModalSubmitInteraction<"cached">;
 
-/** Threads being closed, to ignore a second request */
-const closing = new Set<string>();
+/** Threads being closed or reopened, to ignore a second request */
+const pending = new Set<string>();
 
 export function isClose(
 	interaction: Djs.BaseInteraction
@@ -38,12 +38,15 @@ export function isReopen(
 	);
 }
 
-/** The roles of the ticket, and the moderators of the threads */
+/** The roles of the ticket, and the moderators of its thread */
 async function isStaff(
-	{ member, memberPermissions, guild }: CloseInteraction,
+	{ member, guild }: CloseInteraction,
+	thread: Djs.AnyThreadChannel,
 	ref: TemplateRef
 ) {
-	if (memberPermissions.has(Djs.PermissionFlagsBits.ManageThreads)) return true;
+	// Not the permissions of the interaction: they are the ones of the logs, from their button
+	if (thread.permissionsFor(member)?.has(Djs.PermissionFlagsBits.ManageThreads))
+		return true;
 	const saved = await fetchTicket(ref, guild);
 	return !!saved?.ticket.roles.some((role) => member.roles.cache.has(role));
 }
@@ -61,12 +64,13 @@ export async function handleClose(interaction: CloseInteraction) {
 		interaction.channel ?? (channelId ? await fetchThread(guild, channelId) : undefined);
 	if (!opened || !thread?.isThread()) return;
 	// Discord also archives the inactive threads: only the lock means that a ticket is closed
-	if (thread.locked || closing.has(thread.id))
+	if (thread.locked || pending.has(thread.id))
 		return await refuse(interaction, ul("ticket.alreadyClosed"));
 
 	if (interaction.isButton()) {
 		const canClose =
-			interaction.user.id === opened.opener || (await isStaff(interaction, opened.ref));
+			interaction.user.id === opened.opener ||
+			(await isStaff(interaction, thread, opened.ref));
 		if (!canClose) return await refuse(interaction, ul("ticket.notAllowed"));
 		await interaction.showModal(
 			new Djs.ModalBuilder()
@@ -87,12 +91,12 @@ export async function handleClose(interaction: CloseInteraction) {
 		return;
 	}
 
-	closing.add(thread.id);
+	pending.add(thread.id);
 	try {
 		await interaction.deferUpdate();
 		await closeTicket(interaction, thread, opened.opener, opened.ref);
 	} finally {
-		closing.delete(thread.id);
+		pending.delete(thread.id);
 	}
 }
 
@@ -161,19 +165,31 @@ async function setClosed(thread: Djs.AnyThreadChannel, closed: boolean) {
 
 export async function handleReopen(interaction: Djs.ButtonInteraction<"cached">) {
 	const ul = ln(interaction.locale);
-	const { guild, user } = interaction;
 	const [, threadId, text] =
 		/^ticket:reopen:(\d+):(.+)$/.exec(interaction.customId) ?? [];
 	const ref = parseRef(text);
 	if (!ref) return;
-	if (!(await isStaff(interaction, ref)))
-		return await refuse(interaction, ul("ticket.notAllowed"));
-
-	const thread = await fetchThread(guild, threadId);
+	const thread = await fetchThread(interaction.guild, threadId);
 	if (!thread) return await refuse(interaction, ul("ticket.deleted"));
-	if (!thread.archived && !thread.locked)
+	if (!(await isStaff(interaction, thread, ref)))
+		return await refuse(interaction, ul("ticket.notAllowed"));
+	if ((!thread.archived && !thread.locked) || pending.has(threadId))
 		return await refuse(interaction, ul("ticket.alreadyOpen"));
 
+	pending.add(threadId);
+	try {
+		await reopenTicket(interaction, thread, ref);
+	} finally {
+		pending.delete(threadId);
+	}
+}
+
+async function reopenTicket(
+	interaction: Djs.ButtonInteraction<"cached">,
+	thread: Djs.AnyThreadChannel,
+	ref: TemplateRef
+) {
+	const { guild, user } = interaction;
 	await interaction.deferUpdate();
 	// First: nothing can be edited in an archived thread
 	await setClosed(thread, false);

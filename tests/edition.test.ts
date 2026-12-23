@@ -160,6 +160,17 @@ describe("Edit ticket, on a public message", () => {
 		expect(json(moved)).not.toContain("accent_color");
 	});
 
+	test("is moved even if the old message can't be deleted", async ({ bot }) => {
+		const { panel, id } = addTicketType(bot);
+		const wizard = await edit(bot, panel);
+		await bot.fillFrom("wizard:content", wizard, { channel: [CONFIG] });
+		bot.discord.messages.delete(panel.id);
+		await bot.click("wizard:save", wizard);
+		expect(customIds(bot.discord.messagesIn(CONFIG).at(-1)!)).toEqual([id]);
+		expect(customIds(wizard)).toEqual([]);
+		expect(bot.takeErrors()).toHaveLength(1);
+	});
+
 	test("keeps the look when nothing is changed", async ({ bot }) => {
 		const { panel } = addTicketType(bot);
 		const before = structuredClone(panel.components);

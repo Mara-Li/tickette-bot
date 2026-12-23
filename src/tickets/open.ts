@@ -124,9 +124,16 @@ async function createTicket(
 			return;
 		}
 		const thread = await createThread(interaction, saved.ticket, answers);
+		try {
+			await startThread(interaction, thread, ref, saved.ticket, answers);
+		} catch (error) {
+			// Without its member or its close button, the ticket is useless
+			await thread.delete().catch(console.error);
+			throw error;
+		}
 		registerTicket(thread.id, opened);
 		await interaction.editReply(ul("created", { thread: thread.toString() }));
-		await fillThread(interaction, thread, ref, saved, answers);
+		await fillThread(interaction, thread, saved, answers);
 	} finally {
 		creating.delete(key);
 	}
@@ -150,21 +157,21 @@ async function createThread(
 	});
 }
 
-async function fillThread(
-	interaction: OpenInteraction | Djs.ModalSubmitInteraction<"cached">,
+/** Everything needed to use the ticket: its members, and the button to close it */
+async function startThread(
+	{ guild, member, user }: OpenInteraction | Djs.ModalSubmitInteraction<"cached">,
 	thread: Djs.AnyThreadChannel,
 	ref: TemplateRef,
-	{ ticket, name }: SavedTicket,
+	ticket: Ticket,
 	answers: Answer[]
 ) {
-	const { guild, member, user } = interaction;
 	const ul = ln(guild.preferredLocale);
 	await thread.members.add(user.id);
 	await sendRoleMentions(thread, ticket.roles, !!ticket.ping);
 
-	const welcome = ticket.welcome
-		? render(ticket.welcome, member, answers, "display")
-		: ul("ticket.welcome", { user: user.toString() });
+	// Empty if it only contains the variable of an optional field
+	const custom = render(ticket.welcome ?? "", member, answers, "display").trim();
+	const welcome = custom || ul("ticket.welcome", { user: user.toString() });
 	await thread.send({
 		embeds: [
 			new Djs.EmbedBuilder()
@@ -181,10 +188,22 @@ async function fillThread(
 			),
 		],
 	});
+}
 
+async function fillThread(
+	{
+		guild,
+		user,
+		attachmentSizeLimit,
+	}: OpenInteraction | Djs.ModalSubmitInteraction<"cached">,
+	thread: Djs.AnyThreadChannel,
+	{ ticket, name }: SavedTicket,
+	answers: Answer[]
+) {
+	const ul = ln(guild.preferredLocale);
 	for (const embed of answerEmbeds(ul, user, answers))
 		await thread.send({ embeds: [embed] });
-	await sendFiles(ul, thread, answers, interaction.attachmentSizeLimit);
+	await sendFiles(ul, thread, answers, attachmentSizeLimit);
 
 	await sendLog(guild, ticket, {
 		embeds: [

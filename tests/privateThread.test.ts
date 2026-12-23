@@ -35,3 +35,12 @@ test("invites the users, and the members of the roles", async ({ bot }) => {
 	const { members } = await createThread(bot, {}, [STAFF, BOB.user.id]);
 	expect(members).toEqual(new Set([ADMIN.user.id, HELPER.user.id, BOB.user.id]));
 });
+
+test("explains that the thread can't be created", async ({ bot }) => {
+	bot.discord.failNext("POST", /threads/);
+	const command = await bot.command("private_thread", { name: "Privé" });
+	const result = await bot.submit(command.modal);
+	await command.done;
+	expect(result.text).toContain("❌");
+	expect(bot.takeErrors()).toHaveLength(1);
+});

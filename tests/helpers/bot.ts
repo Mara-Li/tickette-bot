@@ -164,7 +164,11 @@ export class Bot {
 				channel(CONFIG, "config"),
 				channel(TICKETS, "tickets"),
 				channel(LOGS, "logs"),
-				channel(PRIVATE, "private", PermissionFlagsBits.SendMessages),
+				channel(
+					PRIVATE,
+					"private",
+					PermissionFlagsBits.SendMessages | PermissionFlagsBits.ViewChannel
+				),
 			])
 				discord.channels.set(data.id, data);
 		}

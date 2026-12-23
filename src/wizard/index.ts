@@ -184,11 +184,11 @@ async function handleButton(
 			removeType(panel, target);
 			break;
 		case ID.addType: {
-			if (!interaction.guild) return;
+			if (!interaction.inCachedGuild()) return;
 			const templateChannel =
 				session.mode === "create" ? session.templateChannel : interaction.channelId;
 			return await interaction.showModal(
-				await addTypeModal(ul, interaction.guild, panel, [templateChannel])
+				await addTypeModal(ul, interaction, panel, [templateChannel])
 			);
 		}
 		case ID.faq:

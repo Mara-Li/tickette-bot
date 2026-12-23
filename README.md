@@ -109,6 +109,7 @@ The roles of the ticket and the members with the `Manage Threads` permission can
 > [!note]
 > - The bot needs the `Manage Threads` permission to lock the thread. Without it, the ticket is only archived
 > - A thread archived by Discord after a period of inactivity doesn't count in the limit per member
+> - The staff can reopen a ticket even if its author reached the limit
 
 ---
 

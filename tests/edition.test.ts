@@ -1,12 +1,20 @@
 import type { APIMessage } from "discord.js";
 import { describe, expect } from "vitest";
 
-import { type Bot, customIds, findComponent, test } from "./helpers/bot";
+import {
+	type Bot,
+	customIds,
+	findComponent,
+	HELPER,
+	type Member,
+	test,
+} from "./helpers/bot";
 import {
 	CONFIG,
 	flatten,
 	GUILD,
 	MODS,
+	PRIVATE,
 	type Raw,
 	TICKETS,
 	textOf,
@@ -383,6 +391,21 @@ describe("several types of tickets", () => {
 		await save(bot, wizard);
 		expect(customIds(panel)).toEqual([openId(template), openId(other)]);
 		expect(findComponent(panel, openId(other))?.label).toBe("Partenariat");
+	});
+
+	test("doesn't list the templates of a hidden channel", async ({ bot }) => {
+		const [used, other] = ["Support", "Secret"].map((name) => {
+			const template = addTemplate(bot.discord, name);
+			template.channel_id = PRIVATE;
+			return template;
+		});
+		const wizard = await editTypes(bot, addPanel(bot.discord, used));
+		const list = async (member?: Member) => {
+			const { modal } = await bot.click("wizard:addType", wizard, member);
+			return JSON.stringify(modal.data);
+		};
+		expect(await list()).toContain(other.id);
+		expect(await list(HELPER)).not.toContain("Secret");
 	});
 
 	test("adds a template from its link", async ({ bot }) => {

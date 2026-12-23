@@ -224,7 +224,7 @@ function isUsed({ types }: Panel, messageId: string) {
 /** Propose the templates pinned in the channels of the known ones, or any other by its link */
 export async function addTypeModal(
 	ul: Translation,
-	guild: Djs.Guild,
+	{ guild, member }: Djs.ButtonInteraction<"cached">,
 	panel: Panel,
 	channelIds: (string | undefined)[]
 ) {
@@ -232,6 +232,10 @@ export async function addTypeModal(
 	const channels = [...new Set([...channelIds, ...known])]
 		.map((id) => id && guild.channels.cache.get(id))
 		.filter((channel) => channel instanceof Djs.TextChannel)
+		// The bot may see more channels than the member
+		.filter((channel) =>
+			channel.permissionsFor(member).has(Djs.PermissionFlagsBits.ViewChannel)
+		)
 		// The modal must be opened in less than 3 seconds
 		.slice(0, 3);
 	const pins = await Promise.all(

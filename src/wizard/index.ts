@@ -32,6 +32,7 @@ import {
 	readContent,
 	readLook,
 	readType,
+	removeLook,
 	removeType,
 	typeModal,
 	typesView,
@@ -190,6 +191,9 @@ async function handleButton(
 			return await interaction.showModal(contentModal(ul, panel));
 		case ID.look:
 			return await interaction.showModal(lookModal(ul, panel));
+		case ID.removeLook:
+			removeLook(panel, target);
+			break;
 		case ID.cancel:
 			endSession(id);
 			return await display(interaction, [notice(ul("wizard.cancelled"))]);

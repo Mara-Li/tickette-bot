@@ -34,7 +34,7 @@ import {
 /** Upload limit of the bots */
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const IMAGES = ["thumbnail", "image"] as const;
-/** Including the color: it is not certain that the color picker can be emptied */
+/** What has its own button to be removed: a modal can't contain a button */
 const REMOVABLE = ["color", ...IMAGES] as const;
 const MAX_TYPE_LABEL = 80;
 /** Leaves room for the texts of the wizard in the 4000 characters of the message */
@@ -93,7 +93,7 @@ export function lookModal(ul: Translation, panel: Panel) {
 					.setRequired(false)
 			);
 	const size = panel.thumbnailSize ?? Djs.ThumbnailSize.LargeResponsive;
-	const modal = new Djs.ModalBuilder()
+	return new Djs.ModalBuilder()
 		.setCustomId(ID.look)
 		.setTitle(ul("wizard.panel.look"))
 		.addLabelComponents(
@@ -118,26 +118,6 @@ export function lookModal(ul: Translation, panel: Panel) {
 				),
 			imageLabel("image")
 		);
-	const removable = REMOVABLE.filter((key) => panel[key] !== undefined);
-	if (removable.length)
-		modal.addLabelComponents(
-			new Djs.LabelBuilder()
-				.setLabel(ul("wizard.panel.remove"))
-				.setCheckboxGroupComponent((group) =>
-					group
-						.setCustomId("remove")
-						.setRequired(false)
-						.setMinValues(0)
-						.setMaxValues(removable.length)
-						.addOptions(
-							removable.map((key) => ({
-								label: ul(`wizard.panel.${key}.label`),
-								value: key,
-							}))
-						)
-				)
-		);
-	return modal;
 }
 
 /** Return an error if an answer is refused: the other ones are still applied */
@@ -146,15 +126,11 @@ export function readLook(
 	panel: Panel,
 	ul: Translation
 ): string | undefined {
-	const removed = fields.fields.has("remove") ? fields.getCheckboxGroup("remove") : [];
-	panel.color = removed.includes("color")
-		? undefined
-		: (fields.getPickedColor("color") ?? undefined);
+	panel.color = fields.getPickedColor("color") ?? undefined;
 	panel.thumbnailSize = Number(fields.getRadioGroup("thumbnailSize", true));
 
 	let error: string | undefined;
 	for (const key of IMAGES) {
-		if (removed.includes(key)) panel[key] = undefined;
 		const file = fields.getUploadedFiles(key)?.first();
 		if (!file) continue;
 		if (!file.contentType?.startsWith("image/") || file.size > MAX_IMAGE_SIZE)
@@ -162,6 +138,11 @@ export function readLook(
 		else panel[key] = file.url;
 	}
 	return error;
+}
+
+export function removeLook(panel: Panel, target: string) {
+	const key = REMOVABLE.find((key) => key === target);
+	if (key) panel[key] = undefined;
 }
 
 export function typeModal(ul: Translation, { types }: Panel, index: number) {
@@ -352,6 +333,16 @@ export function panelView(ul: Translation, session: Session) {
 			)
 		)
 	);
+
+	const removable = REMOVABLE.filter((key) => panel[key] !== undefined);
+	if (removable.length)
+		controls.addActionRowComponents<Djs.ButtonBuilder>((row) =>
+			row.addComponents(
+				removable.map((key) =>
+					button(`${ID.removeLook}:${key}`, ul(`wizard.panel.${key}.label`)).setEmoji("🗑️")
+				)
+			)
+		);
 
 	const back = button(ID.view, ul("wizard.back"));
 	const actions = {

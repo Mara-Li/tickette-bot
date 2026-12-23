@@ -132,7 +132,11 @@ describe("Edit ticket, on a public message", () => {
 			color: 0,
 			image: [bot.discord.addFile("b.png")],
 		});
-		await bot.fillFrom("wizard:look", wizard, { remove: ["color", "image"] });
+		expect(customIds(wizard)).not.toContain("wizard:removeLook:thumbnail");
+		for (const key of ["color", "image"]) {
+			await bot.click(`wizard:removeLook:${key}`, wizard);
+			expect(customIds(wizard)).not.toContain(`wizard:removeLook:${key}`);
+		}
 		await bot.fillFrom("wizard:content", wizard, { channel: [CONFIG] });
 
 		bot.discord.failNext("POST", new RegExp(`${CONFIG}/messages`));
@@ -347,7 +351,15 @@ describe("several types of tickets", () => {
 		// The view with the most components: 10 types and an error
 		await bot.fillFrom("wizard:type:9", wizard, { emoji: "nope" });
 		expect(textOf(wizard)).toContain("emoji n'a pas été trouvé");
-		await save(bot, wizard);
+		await bot.click("wizard:view", wizard);
+		// The preview with the most components
+		await bot.fillFrom("wizard:content", wizard, { footer: "Pied" });
+		await bot.fillFrom("wizard:look", wizard, {
+			color: 0xff5733,
+			thumbnail: [bot.discord.addFile("a.png")],
+			image: [bot.discord.addFile("b.png")],
+		});
+		await bot.click("wizard:save", wizard);
 		expect(customIds(panel)).toHaveLength(10);
 	});
 });

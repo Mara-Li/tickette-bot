@@ -172,6 +172,8 @@ The public message is the one with the button to create a ticket. A preview is u
 | Look   | Color, thumbnail and its size, and banner. The images are uploaded from the form (max 10 MB) |
 | Types of tickets | Text, emoji (standard, or the name of an emoji of the server) and color of each button. See below |
 
+The 🗑️ buttons remove the color, the thumbnail or the banner.
+
 #### Several types of tickets on the same message
 
 1. Create each type with `/new`

@@ -189,7 +189,6 @@
 			"look": "Look",
 			"open": "Look of the message",
 			"preview": "Preview",
-			"remove": "To remove",
 			"resend": "Send the message again",
 			"saved": "✅ [Message]({{- url}}) updated.",
 			"sent": "✅ [Message]({{- url}}) sent.",

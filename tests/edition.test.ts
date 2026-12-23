@@ -88,8 +88,9 @@ describe("Edit ticket, on a public message", () => {
 			footer: "Pied",
 		});
 		await bot.fillFrom("wizard:look", wizard, {
-			color: "(255, 87, 51)",
+			color: 0xff5733,
 			thumbnail: [bot.discord.addFile("a.png")],
+			thumbnailSize: "4",
 			image: [bot.discord.addFile("b.gif")],
 		});
 		await bot.click("wizard:types", wizard);
@@ -104,6 +105,7 @@ describe("Edit ticket, on a public message", () => {
 			style: 4,
 		});
 		expect(json(panel)).toContain('"accent_color":16734003');
+		expect(flatten(panel.components).find(({ type }) => type === 11)?.size).toBe(4);
 		// The files of the modal expire: they must be uploaded again
 		expect(panel.attachments.map(({ filename }) => filename)).toEqual([
 			"thumbnail.png",
@@ -114,17 +116,23 @@ describe("Edit ticket, on a public message", () => {
 		const again = await edit(bot, panel);
 		expect(textOf(again)).toContain("## Titre\n**Texte**\n-# Pied");
 		const { modal } = await bot.click("wizard:look", again);
-		expect(JSON.stringify(modal.data)).toContain("#FF5733");
+		const inputs = flatten(modal.data);
+		const input = (key: string) => inputs.find(({ custom_id: id }) => id === key);
+		expect(input("color")?.default).toBe(0xff5733);
+		expect(input("thumbnailSize")?.options[2]).toMatchObject({
+			value: "4",
+			default: true,
+		});
 	});
 
 	test("moves the message, and removes its images", async ({ bot }) => {
 		const { panel, id } = addTicketType(bot);
 		const wizard = await edit(bot, panel);
 		await bot.fillFrom("wizard:look", wizard, {
-			color: "Red",
+			color: 0,
 			image: [bot.discord.addFile("b.png")],
 		});
-		await bot.fillFrom("wizard:look", wizard, { color: "", remove: ["image"] });
+		await bot.fillFrom("wizard:look", wizard, { remove: ["color", "image"] });
 		await bot.fillFrom("wizard:content", wizard, { channel: [CONFIG] });
 
 		bot.discord.failNext("POST", new RegExp(`${CONFIG}/messages`));
@@ -140,11 +148,19 @@ describe("Edit ticket, on a public message", () => {
 		expect(json(moved)).not.toContain("accent_color");
 	});
 
-	test("refuses an invalid color or image", async ({ bot }) => {
+	test("keeps the look when nothing is changed", async ({ bot }) => {
+		const { panel } = addTicketType(bot);
+		const before = structuredClone(panel.components);
+		const wizard = await edit(bot, panel);
+		await bot.fillFrom("wizard:look", wizard, {});
+		await bot.click("wizard:save", wizard);
+		expect(panel.components).toMatchObject(before!);
+		expect(json(panel)).not.toContain("accent_color");
+	});
+
+	test("refuses an image too big", async ({ bot }) => {
 		const { panel } = addTicketType(bot);
 		const wizard = await edit(bot, panel);
-		await bot.fillFrom("wizard:look", wizard, { color: "beige" });
-		expect(textOf(wizard)).toContain("La couleur n'est pas valide");
 		const image = { ...bot.discord.addFile("huge.png"), size: 20_000_000 };
 		await bot.fillFrom("wizard:look", wizard, { image: [image] });
 		expect(textOf(wizard)).toContain("moins de 10 Mo");

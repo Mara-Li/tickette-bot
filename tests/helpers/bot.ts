@@ -60,7 +60,7 @@ export const BOB = createMember("100000000000000031", "bob");
 export const EVE = createMember("100000000000000032", "eve");
 export const HELPER = createMember("100000000000000033", "helper", [STAFF]);
 
-type Value = string | boolean | (string | APIAttachment)[];
+type Value = string | boolean | number | (string | APIAttachment)[];
 
 /** What the member sees after an interaction */
 export class Result {
@@ -372,6 +372,8 @@ export class Bot {
 				checkOptions(input, [value]);
 				return { ...base, value };
 			}
+			case ComponentType.ColorPicker:
+				return { ...base, value: answer ?? input.default ?? null };
 			case ComponentType.Checkbox:
 				return { ...base, value: answer ?? input.default ?? false };
 		}

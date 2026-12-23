@@ -10,6 +10,7 @@ import {
 	type Panel,
 	type PanelButtonStyle,
 	type PanelType,
+	THUMBNAIL_SIZES,
 	toEmoji,
 } from "../tickets/panel";
 import {
@@ -19,7 +20,6 @@ import {
 	parseRef,
 	templateName,
 } from "../tickets/template";
-import { formatColor, parseColor } from "../utils/color";
 import {
 	addFeedback,
 	button,
@@ -34,6 +34,8 @@ import {
 /** Upload limit of the bots */
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const IMAGES = ["thumbnail", "image"] as const;
+/** Including the color: it is not certain that the color picker can be emptied */
+const REMOVABLE = ["color", ...IMAGES] as const;
 const MAX_TYPE_LABEL = 80;
 /** Leaves room for the texts of the wizard in the 4000 characters of the message */
 const MAX_PREVIEW = 2500;
@@ -78,6 +80,19 @@ export function readContent({ fields }: Djs.ModalSubmitInteraction, panel: Panel
 }
 
 export function lookModal(ul: Translation, panel: Panel) {
+	const imageLabel = (key: (typeof IMAGES)[number]) =>
+		new Djs.LabelBuilder()
+			.setLabel(ul(`wizard.panel.${key}.label`))
+			.setDescription(ul(`wizard.panel.${key}.help`))
+			.setFileUploadComponent((upload) =>
+				upload
+					.setCustomId(key)
+					.setFileTypes("image")
+					.setMinValues(0)
+					.setMaxValues(1)
+					.setRequired(false)
+			);
+	const size = panel.thumbnailSize ?? Djs.ThumbnailSize.LargeResponsive;
 	const modal = new Djs.ModalBuilder()
 		.setCustomId(ID.look)
 		.setTitle(ul("wizard.panel.look"))
@@ -85,32 +100,29 @@ export function lookModal(ul: Translation, panel: Panel) {
 			new Djs.LabelBuilder()
 				.setLabel(ul("wizard.panel.color.label"))
 				.setDescription(ul("wizard.panel.color.help"))
-				.setTextInputComponent(
-					textInput("color", {
-						value: panel.color === undefined ? undefined : formatColor(panel.color),
-						max: 30,
-						required: false,
-					})
-				),
-			...IMAGES.map((key) =>
-				new Djs.LabelBuilder()
-					.setLabel(ul(`wizard.panel.${key}.label`))
-					.setDescription(ul(`wizard.panel.${key}.help`))
-					.setFileUploadComponent((upload) =>
-						upload
-							.setCustomId(key)
-							.setFileTypes("image")
-							.setMinValues(0)
-							.setMaxValues(1)
-							.setRequired(false)
+				.setColorPickerComponent((picker) => {
+					picker.setCustomId("color").setRequired(false);
+					return panel.color === undefined ? picker : picker.setDefaultColor(panel.color);
+				}),
+			imageLabel("thumbnail"),
+			new Djs.LabelBuilder()
+				.setLabel(ul("wizard.panel.thumbnailSize.label"))
+				.setRadioGroupComponent((group) =>
+					group.setCustomId("thumbnailSize").addOptions(
+						THUMBNAIL_SIZES.map((value) => ({
+							label: ul(`wizard.panel.thumbnailSize.${value}`),
+							value: String(value),
+							default: value === size,
+						}))
 					)
-			)
+				),
+			imageLabel("image")
 		);
-	const removable = IMAGES.filter((key) => panel[key]);
+	const removable = REMOVABLE.filter((key) => panel[key] !== undefined);
 	if (removable.length)
 		modal.addLabelComponents(
 			new Djs.LabelBuilder()
-				.setLabel(ul("wizard.panel.removeImages"))
+				.setLabel(ul("wizard.panel.remove"))
 				.setCheckboxGroupComponent((group) =>
 					group
 						.setCustomId("remove")
@@ -135,6 +147,11 @@ export function readLook(
 	ul: Translation
 ): string | undefined {
 	const removed = fields.fields.has("remove") ? fields.getCheckboxGroup("remove") : [];
+	panel.color = removed.includes("color")
+		? undefined
+		: (fields.getPickedColor("color") ?? undefined);
+	panel.thumbnailSize = Number(fields.getRadioGroup("thumbnailSize", true));
+
 	let error: string | undefined;
 	for (const key of IMAGES) {
 		if (removed.includes(key)) panel[key] = undefined;
@@ -144,11 +161,6 @@ export function readLook(
 			error = ul("wizard.panel.error.image");
 		else panel[key] = file.url;
 	}
-
-	const input = fields.getTextInputValue("color").trim();
-	const color = parseColor(input);
-	if (input && color === undefined) return ul("wizard.panel.error.color");
-	panel.color = color;
 	return error;
 }
 

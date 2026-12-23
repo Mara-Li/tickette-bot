@@ -163,7 +163,7 @@
 		},
 		"panel": {
 			"color": {
-				"help": "#FF5733, (255, 87, 51) ou un nom en anglais comme Red. Vide pour aucune.",
+				"help": "Affichée sur le bord du message",
 				"label": "Couleur"
 			},
 			"content": "Texte",
@@ -173,7 +173,6 @@
 			},
 			"error": {
 				"channel": "Choisissez le salon du message, avec le bouton « Texte ».",
-				"color": "La couleur n'est pas valide : utilisez `#FF5733`, `(255, 87, 51)` ou un nom en anglais comme `Red`.",
 				"emoji": "Cet emoji n'a pas été trouvé : utilisez un emoji standard, ou un emoji de ce serveur.",
 				"image": "Cette image ne peut pas être utilisée : il faut une image de moins de 10 Mo.",
 				"refused": "Discord a refusé cette modification, elle n'a pas été appliquée.",
@@ -190,7 +189,7 @@
 			"look": "Apparence",
 			"open": "Apparence du message",
 			"preview": "Aperçu",
-			"removeImages": "Images à retirer",
+			"remove": "À retirer",
 			"resend": "Renvoyer le message",
 			"saved": "✅ [Message]({{- url}}) modifié.",
 			"sent": "✅ [Message]({{- url}}) envoyé.",
@@ -204,6 +203,12 @@
 			"thumbnail": {
 				"help": "En petit, à côté du message. Vide pour garder l'actuelle.",
 				"label": "Miniature"
+			},
+			"thumbnailSize": {
+				"0": "Grande",
+				"2": "Moyenne",
+				"4": "Petite",
+				"label": "Taille de la miniature"
 			}
 		},
 		"remove": "Supprimer",

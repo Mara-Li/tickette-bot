@@ -4,31 +4,6 @@ import en from "../src/locales/language/en.json";
 import fr from "../src/locales/language/fr.json";
 import { parseRef } from "../src/tickets/template";
 import { unknownVariables } from "../src/tickets/variables";
-import { formatColor, parseColor } from "../src/utils/color";
-
-describe("colors", () => {
-	test.each([
-		["#FF5733", 0xff5733],
-		["ff5733", 0xff5733],
-		["0xFF5733", 0xff5733],
-		["#f53", 0xff5533],
-		["(255, 87, 51)", 0xff5733],
-		["rgb(255,87,51)", 0xff5733],
-		["[0, 0, 0]", 0],
-		[" red ", 0xed4245],
-	])("reads %s", (input, color) => {
-		expect(parseColor(input)).toBe(color);
-	});
-
-	test.each(["", "beige", "#ff", "(256, 0, 0)", "(1, 2)"])("refuses %j", (input) => {
-		expect(parseColor(input)).toBeUndefined();
-	});
-
-	test("writes a color that can be read again", () => {
-		expect(formatColor(0xab)).toBe("#0000AB");
-		expect(parseColor(formatColor(0xab))).toBe(0xab);
-	});
-});
 
 test("finds the variables without field, whatever their case", () => {
 	const text = "{{Type}} {{NICKNAME}} {{nope}} {single}";

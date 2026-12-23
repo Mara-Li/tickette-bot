@@ -163,7 +163,7 @@
 		},
 		"panel": {
 			"color": {
-				"help": "#FF5733, (255, 87, 51) or a name such as Red. Empty for none.",
+				"help": "Shown on the edge of the message",
 				"label": "Color"
 			},
 			"content": "Text",
@@ -173,7 +173,6 @@
 			},
 			"error": {
 				"channel": "Choose the channel of the message, with the \"Text\" button.",
-				"color": "The color is not valid: use `#FF5733`, `(255, 87, 51)` or a name such as `Red`.",
 				"emoji": "This emoji was not found: use a standard one, or one of this server.",
 				"image": "This image can't be used: it must be an image under 10 MB.",
 				"refused": "Discord refused this change, it was not applied.",
@@ -190,7 +189,7 @@
 			"look": "Look",
 			"open": "Look of the message",
 			"preview": "Preview",
-			"removeImages": "Images to remove",
+			"remove": "To remove",
 			"resend": "Send the message again",
 			"saved": "✅ [Message]({{- url}}) updated.",
 			"sent": "✅ [Message]({{- url}}) sent.",
@@ -204,6 +203,12 @@
 			"thumbnail": {
 				"help": "Small, next to the message. Empty to keep the current one.",
 				"label": "Thumbnail"
+			},
+			"thumbnailSize": {
+				"0": "Large",
+				"2": "Medium",
+				"4": "Small",
+				"label": "Size of the thumbnail"
 			}
 		},
 		"remove": "Remove",

@@ -16,6 +16,7 @@ export interface Panel {
 	color?: number;
 	/** Urls of the images */
 	thumbnail?: string;
+	thumbnailSize?: Djs.ThumbnailSize;
 	image?: string;
 	/** At least one */
 	types: PanelType[];
@@ -44,6 +45,13 @@ export const BUTTON_STYLES = [
 ] as const;
 
 export type PanelButtonStyle = (typeof BUTTON_STYLES)[number];
+
+/** They get smaller on the narrow screens */
+export const THUMBNAIL_SIZES = [
+	Djs.ThumbnailSize.LargeResponsive,
+	Djs.ThumbnailSize.MediumResponsive,
+	Djs.ThumbnailSize.Small,
+] as const;
 
 /** Limited by the 40 components of the wizard */
 export const MAX_TYPES = 10;
@@ -90,14 +98,13 @@ export function buildPanel(panel: Panel, { preview = false } = {}) {
 				.setId(COMPONENT.description)
 				.setContent(panel.description)
 		);
-	const { thumbnail, image } = panel;
+	const { thumbnail, thumbnailSize, image } = panel;
 	if (thumbnail)
 		container.addSectionComponents((section) =>
-			section
-				.addTextDisplayComponents(...texts)
-				.setThumbnailAccessory((media) =>
-					media.setId(COMPONENT.thumbnail).setURL(thumbnail)
-				)
+			section.addTextDisplayComponents(...texts).setThumbnailAccessory((media) => {
+				media.setId(COMPONENT.thumbnail).setURL(thumbnail);
+				return thumbnailSize ? media.setSize(thumbnailSize) : media;
+			})
 		);
 	else container.addTextDisplayComponents(...texts);
 
@@ -268,9 +275,10 @@ export function readPanel(message: Djs.Message, buttonLabel: string): Panel | un
 			else if (id === COMPONENT.description) panel.description = content;
 			else if (id === COMPONENT.footer)
 				panel.footer = content.slice(FOOTER_PREFIX.length);
-		} else if (component.type === Djs.ComponentType.Thumbnail)
+		} else if (component.type === Djs.ComponentType.Thumbnail) {
 			panel.thumbnail = component.media.url;
-		else if (component.type === Djs.ComponentType.MediaGallery)
+			panel.thumbnailSize = component.size;
+		} else if (component.type === Djs.ComponentType.MediaGallery)
 			panel.image = component.items[0]?.media.url;
 		else if (component.type === Djs.ComponentType.StringSelect)
 			panel.menu = component.placeholder;

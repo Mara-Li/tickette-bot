@@ -169,10 +169,8 @@ The public message is the one with the button to create a ticket. A preview is u
 | Button | Options                                                                              |
 |--------|--------------------------------------------------------------------------------------|
 | Text   | Title, message (max 3500 characters), footer, and channel                            |
-| Look   | Color, thumbnail and banner. The images are uploaded from the form (max 10 MB)       |
+| Look   | Color, thumbnail and its size, and banner. The images are uploaded from the form (max 10 MB) |
 | Types of tickets | Text, emoji (standard, or the name of an emoji of the server) and color of each button. See below |
-
-The color of the message can be an hexadecimal value (`#FF5733`), an RGB value (`(255, 87, 51)`), or a color name (`Red`).
 
 #### Several types of tickets on the same message
 

@@ -24,6 +24,13 @@ import {
 import { createFile, templateContent, templateName } from "../tickets/template";
 import { isTextChannel } from "../utils/channel";
 import {
+	faqError,
+	faqView,
+	questionModal,
+	readQuestion,
+	removeQuestion,
+} from "./faqView";
+import {
 	addTypeModal,
 	contentModal,
 	lookModal,
@@ -160,10 +167,10 @@ async function handleButton(
 ) {
 	const ul = ln(interaction.locale);
 	const { panel } = session;
-	const [, action, target] = interaction.customId.split(":");
+	const [, action, target, total] = interaction.customId.split(":");
 	switch (`wizard:${action}`) {
 		case ID.view:
-			// Also goes back from the types to the message
+			// Also goes back from the types and the questions to the message
 			session.view = session.view === "panel" ? "ticket" : "panel";
 			break;
 		case ID.types:
@@ -184,6 +191,14 @@ async function handleButton(
 				await addTypeModal(ul, interaction.guild, panel, [templateChannel])
 			);
 		}
+		case ID.faq:
+			session.view = "faq";
+			break;
+		case ID.question:
+			return await interaction.showModal(questionModal(ul, panel, Number(target)));
+		case ID.removeQuestion:
+			removeQuestion(panel, Number(target), Number(total));
+			break;
 		case ID.menu:
 			panel.menu = panel.menu ? undefined : ul("wizard.types.placeholder");
 			break;
@@ -277,6 +292,9 @@ async function handleModal(interaction: Djs.ModalSubmitInteraction, session: Ses
 			break;
 		case ID.addType:
 			session.error = await readAddedType(interaction, session.panel, ul);
+			break;
+		case ID.question:
+			session.error = readQuestion(interaction, session.panel, Number(target), ul);
 			break;
 		default:
 			if (session.mode === "panel") return;
@@ -427,6 +445,7 @@ function panelError(ul: Translation, { panel }: Session) {
 	// Only possible with an old embed, its limits were higher
 	if ((panel.description?.length ?? 0) > MAX_TEXT.description)
 		return ul("wizard.panel.error.tooLong", { max: MAX_TEXT.description });
+	return faqError(ul, panel);
 }
 
 async function saveTemplate({ template, ticket }: TemplateSession, ul: Translation) {
@@ -483,6 +502,7 @@ async function createTicket(
 
 function view(ul: Translation, session: Session) {
 	if (session.view === "types") return [typesView(ul, session)];
+	if (session.view === "faq") return [faqView(ul, session)];
 	if (session.view === "panel" || session.mode === "panel") return panelView(ul, session);
 	const { view, field = -1, ticket } = session;
 	if (view === "field" && ticket.fields[field]) return [fieldView(ul, session, field)];

@@ -2,7 +2,15 @@ import type { APIMessage } from "discord.js";
 import { describe, expect } from "vitest";
 
 import { type Bot, customIds, findComponent, test } from "./helpers/bot";
-import { CONFIG, flatten, GUILD, MODS, TICKETS, textOf } from "./helpers/discord";
+import {
+	CONFIG,
+	flatten,
+	GUILD,
+	MODS,
+	type Raw,
+	TICKETS,
+	textOf,
+} from "./helpers/discord";
 import {
 	addLegacyPanel,
 	addPanel,
@@ -248,6 +256,94 @@ describe("Edit ticket, on an embed of the previous versions", () => {
 	});
 });
 
+describe("questions of the public message", () => {
+	async function editFaq(bot: Bot, panel: APIMessage) {
+		const wizard = await edit(bot, panel);
+		await bot.click("wizard:faq", wizard);
+		return wizard;
+	}
+
+	const items = (panel: APIMessage) =>
+		flatten(panel.components)
+			.find(({ type }) => type === 24)
+			?.items.map(({ label, components }: Raw) => [label, components[0].content]);
+
+	async function addQuestions(bot: Bot, wizard: APIMessage, answers: string[]) {
+		for (const [i, answer] of answers.entries())
+			await bot.fillFrom(`wizard:question:${i}`, wizard, {
+				question: `Question ${i}`,
+				answer,
+			});
+	}
+
+	async function save(bot: Bot, wizard: APIMessage) {
+		await bot.click("wizard:view", wizard);
+		await bot.click("wizard:save", wizard);
+	}
+
+	test("adds, edits, and removes them", async ({ bot }) => {
+		const { panel, id } = addTicketType(bot);
+		const wizard = await editFaq(bot, panel);
+		await addQuestions(bot, wizard, ["zéro", "un", "deux"]);
+		// A double click must not remove the next one
+		const remove = "wizard:removeQuestion:0:3";
+		await Promise.all([bot.click(remove, wizard), bot.click(remove, wizard)]);
+		await save(bot, wizard);
+		expect(items(panel)).toEqual([
+			["Question 1", "un"],
+			["Question 2", "deux"],
+		]);
+		expect(customIds(panel)).toEqual([id]);
+
+		const again = await editFaq(bot, panel);
+		await bot.fillFrom("wizard:question:1", again, { answer: "**2**" });
+		await bot.click("wizard:removeQuestion:0:2", again);
+		await save(bot, again);
+		expect(items(panel)).toEqual([["Question 2", "**2**"]]);
+
+		const last = await editFaq(bot, panel);
+		await bot.click("wizard:removeQuestion:0:1", last);
+		await save(bot, last);
+		expect(items(panel)).toBeUndefined();
+	});
+
+	test("accepts 5 questions", async ({ bot }) => {
+		const wizard = await editFaq(bot, addTicketType(bot).panel);
+		await addQuestions(bot, wizard, ["0", "1", "2", "3", "4"]);
+		expect(findComponent(wizard, "wizard:question:5")?.disabled).toBe(true);
+	});
+
+	test("refuses a message too long, and saves it once shortened", async ({ bot }) => {
+		const { panel } = addTicketType(bot);
+		const wizard = await editFaq(bot, panel);
+		const long = "y".repeat(1000);
+		await addQuestions(bot, wizard, [long, long, long, long]);
+		expect(textOf(wizard)).toContain("le message est trop long");
+		await save(bot, wizard);
+		expect(textOf(wizard)).toContain("le message est trop long");
+		expect(items(panel)).toBeUndefined();
+
+		await bot.click("wizard:faq", wizard);
+		await bot.click("wizard:removeQuestion:3:4", wizard);
+		await save(bot, wizard);
+		expect(items(panel)?.[0]).toEqual(["Question 0", long]);
+	});
+
+	test("shows a preview within the limits of Discord", async ({ bot }) => {
+		const wizard = await edit(bot, addTicketType(bot).panel);
+		const description = "d".repeat(3500);
+		await bot.fillFrom("wizard:content", wizard, {
+			description,
+			footer: "f".repeat(200),
+		});
+		await bot.click("wizard:faq", wizard);
+		await addQuestions(bot, wizard, Array(5).fill("y".repeat(1000)));
+		await bot.click("wizard:view", wizard);
+		await bot.click("wizard:save", wizard);
+		expect(textOf(wizard)).toContain("le message est trop long");
+	});
+});
+
 describe("several types of tickets", () => {
 	async function editTypes(bot: Bot, panel: APIMessage) {
 		const wizard = await edit(bot, panel);
@@ -359,6 +455,10 @@ describe("several types of tickets", () => {
 			thumbnail: [bot.discord.addFile("a.png")],
 			image: [bot.discord.addFile("b.png")],
 		});
+		await bot.click("wizard:faq", wizard);
+		for (let i = 0; i < 5; i++)
+			await bot.fillFrom(`wizard:question:${i}`, wizard, { question: "Q", answer: "R" });
+		await bot.click("wizard:view", wizard);
 		await bot.click("wizard:save", wizard);
 		expect(customIds(panel)).toHaveLength(10);
 	});

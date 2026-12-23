@@ -112,6 +112,16 @@
 			"send": "Le message n'a pas pu être envoyé. Vérifiez que je peux voir le salon, y envoyer des messages, et que les images sont toujours disponibles."
 		},
 		"expired": "Ce panneau a expiré. Relancez la commande.",
+		"faq": {
+			"add": "Ajouter une question",
+			"answer": "Réponse",
+			"edit": "Modifier la question",
+			"help": "Les membres peuvent les déplier avant d'ouvrir un ticket. Cliquez sur l'une d'elles pour la modifier",
+			"open": "FAQ ({{number}})",
+			"question": "Question",
+			"title": "Questions fréquentes",
+			"tooLong": "Avec les questions, le message est trop long : {{length}} caractères, pour {{max}} au maximum."
+		},
 		"field": {
 			"add": "Ajouter un champ",
 			"description": {

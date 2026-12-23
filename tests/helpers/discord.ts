@@ -65,6 +65,8 @@ export function flatten(component: unknown): Raw[] {
 		...flatten(raw.components),
 		...flatten(raw.accessory),
 		...flatten(raw.component),
+		// The items of a collapsible are not components
+		...(raw.items ?? []).flatMap((item: Raw) => flatten(item.components)),
 	];
 }
 

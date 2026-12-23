@@ -112,6 +112,16 @@
 			"send": "The message could not be sent. Check that I can see the channel, send messages in it, and that the images are still available."
 		},
 		"expired": "This panel has expired. Run the command again.",
+		"faq": {
+			"add": "Add a question",
+			"answer": "Answer",
+			"edit": "Edit the question",
+			"help": "Members can unfold them before opening a ticket. Click on one to edit it",
+			"open": "FAQ ({{number}})",
+			"question": "Question",
+			"title": "Frequently asked questions",
+			"tooLong": "With the questions, the message is too long: {{length}} characters, for a maximum of {{max}}."
+		},
 		"field": {
 			"add": "Add a field",
 			"description": {

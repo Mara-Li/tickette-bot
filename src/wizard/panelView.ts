@@ -11,6 +11,7 @@ import {
 	type PanelButtonStyle,
 	type PanelType,
 	THUMBNAIL_SIZES,
+	textLength,
 	toEmoji,
 } from "../tickets/panel";
 import {
@@ -39,6 +40,7 @@ const REMOVABLE = ["color", ...IMAGES] as const;
 const MAX_TYPE_LABEL = 80;
 /** Leaves room for the texts of the wizard in the 4000 characters of the message */
 const MAX_PREVIEW = 2500;
+const MAX_ANSWER_PREVIEW = 300;
 
 export function contentModal(ul: Translation, panel: Panel) {
 	return new Djs.ModalBuilder()
@@ -330,6 +332,11 @@ export function panelView(ul: Translation, session: Session) {
 				ID.types,
 				ul("wizard.types.open", { number: panel.types.length }),
 				Djs.ButtonStyle.Primary
+			),
+			button(
+				ID.faq,
+				ul("wizard.faq.open", { number: panel.faq?.length ?? 0 }),
+				Djs.ButtonStyle.Primary
 			)
 		)
 	);
@@ -357,8 +364,13 @@ export function panelView(ul: Translation, session: Session) {
 		row.addComponents(...actions[mode])
 	);
 
-	const description = panel.description && truncate(panel.description, MAX_PREVIEW);
-	return [buildPanel({ ...panel, description }, { preview: true }), controls];
+	const faq = panel.faq?.map(({ question, answer }) => ({
+		question,
+		answer: truncate(answer, MAX_ANSWER_PREVIEW),
+	}));
+	const left = MAX_PREVIEW - textLength({ title: "", types: [], faq });
+	const description = panel.description && truncate(panel.description, left);
+	return [buildPanel({ ...panel, description, faq }, { preview: true }), controls];
 }
 
 /** The types of tickets that can be opened from the public message */

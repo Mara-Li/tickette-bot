@@ -9,9 +9,9 @@ export type Translation = ReturnType<typeof ln>;
 interface BaseSession {
 	/**
 	 * What the wizard displays: the ticket, one of its fields, its public message,
-	 * or the types of this message
+	 * or the types and the questions of this message
 	 */
-	view: "ticket" | "field" | "panel" | "types";
+	view: "ticket" | "field" | "panel" | "types" | "faq";
 	/** Index of the displayed field */
 	field?: number;
 	panel: Panel;
@@ -51,7 +51,8 @@ export type Session = TicketSession | PanelSession;
 /**
  * Custom ids of the wizard. "show", "edit", "remove", "choices" and "field" are followed by
  * the field index, "type" by the index of the type, "removeType" by the id of its template,
- * "removeLook" by the key of the panel, and
+ * "removeLook" by the key of the panel, "question" and "removeQuestion" by the index of the
+ * question, and
  * "new" by the id of the channel of the template
  */
 export const ID = {
@@ -74,6 +75,9 @@ export const ID = {
 	removeType: "wizard:removeType",
 	addType: "wizard:addType",
 	menu: "wizard:menu",
+	faq: "wizard:faq",
+	question: "wizard:question",
+	removeQuestion: "wizard:removeQuestion",
 	send: "wizard:send",
 	save: "wizard:save",
 	cancel: "wizard:cancel",

@@ -13,6 +13,8 @@ export interface Panel {
 	/** Markdown */
 	description?: string;
 	footer?: string;
+	/** Unfolded by the members to read the answers */
+	faq?: Question[];
 	color?: number;
 	/** Urls of the images */
 	thumbnail?: string;
@@ -23,6 +25,12 @@ export interface Panel {
 	/** Placeholder of the menu. The types are displayed as buttons without it */
 	menu?: string;
 	channel?: string;
+}
+
+export interface Question {
+	question: string;
+	/** Markdown */
+	answer: string;
 }
 
 /** A type of ticket that can be opened from the message */
@@ -55,9 +63,11 @@ export const THUMBNAIL_SIZES = [
 
 /** Limited by the 40 components of the wizard */
 export const MAX_TYPES = 10;
+export const MAX_QUESTIONS = 5;
 const BUTTONS_PER_ROW = 5;
 
-/** The texts of a message can't exceed 4000 characters in total */
+/** Total of the texts of a message */
+export const MAX_MESSAGE = 4000;
 export const MAX_TEXT = { title: 256, description: 3500, footer: 200 } as const;
 
 export const OPEN_TICKET = "createTicket";
@@ -112,6 +122,17 @@ export function buildPanel(panel: Panel, { preview = false } = {}) {
 		container.addMediaGalleryComponents((gallery) =>
 			gallery.setId(COMPONENT.image).addItems((item) => item.setURL(image))
 		);
+	const { faq } = panel;
+	if (faq?.length)
+		container.addCollapsibleComponents((collapsible) =>
+			collapsible.addItems(
+				faq.map(({ question, answer }) =>
+					new Djs.CollapsibleItemBuilder()
+						.setLabel(question)
+						.addTextDisplayComponents((text) => text.setContent(answer))
+				)
+			)
+		);
 	if (panel.footer)
 		container.addTextDisplayComponents((text) =>
 			text.setId(COMPONENT.footer).setContent(`${FOOTER_PREFIX}${panel.footer}`)
@@ -120,6 +141,14 @@ export function buildPanel(panel: Panel, { preview = false } = {}) {
 	return container.addActionRowComponents<Djs.MessageActionRowComponentBuilder>(
 		...openRows(panel, preview)
 	);
+}
+
+/** Discord doesn't say if the questions are counted: it is safer to do it */
+export function textLength({ title, description = "", footer = "", faq = [] }: Panel) {
+	const texts = faq.flatMap(({ question, answer }) => [question, answer]);
+	texts.push(TITLE_PREFIX, title, description);
+	if (footer) texts.push(FOOTER_PREFIX, footer);
+	return texts.join("").length;
 }
 
 function openRows(
@@ -280,6 +309,11 @@ export function readPanel(message: Djs.Message, buttonLabel: string): Panel | un
 			panel.thumbnailSize = component.size;
 		} else if (component.type === Djs.ComponentType.MediaGallery)
 			panel.image = component.items[0]?.media.url;
+		else if (component.type === Djs.ComponentType.Collapsible)
+			panel.faq = component.items.map(({ label, components: [answer] }) => ({
+				question: label,
+				answer: "content" in answer ? answer.content : "",
+			}));
 		else if (component.type === Djs.ComponentType.StringSelect)
 			panel.menu = component.placeholder;
 	}

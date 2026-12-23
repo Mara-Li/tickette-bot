@@ -11,6 +11,7 @@ Tickette is a Discord bot that creates customizable ticket systems using threads
 - **Thread-Based Tickets** - Easy management with Discord's native thread features (archive, add users, delete)
 - **Customizable Fields** - Create modal forms with various input types, including lists of choices and files
 - **Several Ticket Types per Message** - As buttons or as a menu
+- **FAQ** - Questions to unfold on the public message, before opening a ticket
 - **Close Button, Limits and Logs** - Close and reopen tickets, limit them per member, and follow them in a channel
 - **Dynamic Thread Names** - Use templates with variables that get replaced by user input
 
@@ -171,6 +172,7 @@ The public message is the one with the button to create a ticket. A preview is u
 | Text   | Title, message (max 3500 characters), footer, and channel                            |
 | Look   | Color, thumbnail and its size, and banner. The images are uploaded from the form (max 10 MB) |
 | Types of tickets | Text, emoji (standard, or the name of an emoji of the server) and color of each button. See below |
+| FAQ    | Up to 5 questions, which the members can unfold to read the answers before opening a ticket. The whole message can't exceed 4000 characters |
 
 The 🗑️ buttons remove the color, the thumbnail or the banner.
 

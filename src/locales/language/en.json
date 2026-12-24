@@ -116,10 +116,10 @@
 			"add": "Add a question",
 			"answer": "Answer",
 			"edit": "Edit the question",
-			"help": "Members can unfold them before opening a ticket. Click on one to edit it",
+			"empty": "No question yet",
 			"open": "FAQ ({{number}})",
 			"question": "Question",
-			"title": "Frequently asked questions",
+			"select": "Which question do you want to edit?",
 			"tooLong": "With the questions, the message is too long: {{length}} characters, for a maximum of {{max}}."
 		},
 		"field": {
@@ -176,13 +176,16 @@
 				"help": "Shown on the edge of the message",
 				"label": "Color"
 			},
-			"content": "Text",
+			"content": {
+				"help": "Title, message, footer and channel",
+				"label": "Text"
+			},
 			"emoji": {
 				"help": "A standard emoji, or the name of an emoji of this server",
 				"label": "Emoji"
 			},
 			"error": {
-				"channel": "Choose the channel of the message, with the \"Text\" button.",
+				"channel": "Choose the channel of the message, in the \"Text\" part.",
 				"emoji": "This emoji was not found: use a standard one, or one of this server.",
 				"image": "This image can't be used: it must be an image under 10 MB.",
 				"refused": "Discord refused this change, it was not applied.",
@@ -196,8 +199,12 @@
 				"help": "In full width, under the message. Empty to keep the current one.",
 				"label": "Banner"
 			},
-			"look": "Look",
+			"look": {
+				"help": "Color, thumbnail and banner",
+				"label": "Look"
+			},
 			"open": "Look of the message",
+			"part": "What do you want to edit?",
 			"preview": "Preview",
 			"resend": "Send the message again",
 			"saved": "✅ [Message]({{- url}}) updated.",
@@ -251,7 +258,6 @@
 				"tooMany": "This message has too many types of tickets.",
 				"used": "This type of ticket is already in the message."
 			},
-			"help": "Click on a type to edit it, or on 🗑️ to remove it (its template is kept)",
 			"label": "Text of the button",
 			"link": {
 				"help": "Link of the message with the ticket.json file, if it is not in the list",
@@ -259,8 +265,9 @@
 			},
 			"open": "Types of tickets ({{number}})",
 			"placeholder": "Choose a type of ticket",
-			"template": "Pinned templates",
-			"title": "Types of tickets"
+			"remove": "Remove from the message",
+			"select": "Which type do you want to edit?",
+			"template": "Pinned templates"
 		},
 		"unknownVariables": "No field for: {{- variables}}"
 	}

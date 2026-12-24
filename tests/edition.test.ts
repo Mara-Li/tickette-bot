@@ -95,6 +95,14 @@ describe("Edit ticket, on a public message", () => {
 		expect(findComponent(wizard, "createTicket:preview:0")?.disabled).toBe(true);
 	});
 
+	test("clears the choice of the menu", async ({ bot }) => {
+		const wizard = await edit(bot, addTicketType(bot).panel);
+		expect((await bot.select("wizard:part:message", wizard, [])).hasModal).toBe(false);
+		expect(
+			(await bot.select("wizard:part:message", wizard, ["wizard:look"])).hasModal
+		).toBe(true);
+	});
+
 	test("updates the message in place, and reads it back", async ({ bot }) => {
 		const { panel, id } = addTicketType(bot);
 		const wizard = await edit(bot, panel);
@@ -153,6 +161,8 @@ describe("Edit ticket, on a public message", () => {
 			await bot.click(`wizard:removeLook:${key}`, wizard);
 			expect(customIds(wizard)).not.toContain(`wizard:removeLook:${key}`);
 		}
+		// Discord refuses an empty menu
+		expect(flatten(wizard.components).some(({ type }) => type === 25)).toBe(false);
 		await bot.fillFrom("wizard:content", wizard, { channel: [CONFIG] });
 
 		bot.discord.failNext("POST", new RegExp(`${CONFIG}/messages`));
@@ -375,6 +385,9 @@ describe("several types of tickets", () => {
 		await bot.click("wizard:save", wizard);
 	}
 
+	const options = (wizard: APIMessage): Raw[] =>
+		findComponent(wizard, "wizard:part:types")?.options;
+
 	const link = ({ channel_id: channel, id }: APIMessage) =>
 		`https://discord.com/channels/${GUILD}/${channel}/${id}`;
 
@@ -417,7 +430,10 @@ describe("several types of tickets", () => {
 		await bot.fillFrom("wizard:addType", wizard, { link: link(template) });
 		expect(textOf(wizard)).toContain("déjà dans le message");
 		await bot.fillFrom("wizard:addType", wizard, { link: link(other) });
-		expect(findComponent(wizard, "wizard:type:1")?.label).toBe("Partenariat");
+		expect(options(wizard)[1]).toMatchObject({
+			label: "Partenariat",
+			description: "Bleu",
+		});
 	});
 
 	test("displays them as a menu, and reads it back", async ({ bot }) => {
@@ -434,7 +450,7 @@ describe("several types of tickets", () => {
 		});
 
 		const again = await editTypes(bot, panel);
-		expect(textOf(again)).toContain("**Partenariat** : Une description");
+		expect(options(again)[1]).toMatchObject({ description: "Une description" });
 	});
 
 	test("removes a type, but never the last one", async ({ bot }) => {
@@ -445,7 +461,7 @@ describe("several types of tickets", () => {
 		// A double click must not remove the next one
 		const remove = `wizard:removeType:${template.id}`;
 		await Promise.all([bot.click(remove, wizard), bot.click(remove, wizard)]);
-		expect(findComponent(wizard, `wizard:removeType:${other.id}`)?.disabled).toBe(true);
+		expect(customIds(wizard)).not.toContain(`wizard:removeType:${other.id}`);
 		await save(bot, wizard);
 		expect(customIds(panel)).toEqual([openId(other)]);
 		expect(bot.discord.messages.has(template.id)).toBe(true);
@@ -464,7 +480,8 @@ describe("several types of tickets", () => {
 		await bot.click("wizard:view", wizard);
 		await bot.click("wizard:types", wizard);
 		await bot.fillFrom("wizard:addType", wizard, { link: link(other) });
-		expect(findComponent(wizard, "wizard:removeType:new")?.disabled).toBe(true);
+		const removable = customIds(wizard).filter((id) => id.includes("removeType"));
+		expect(removable).toEqual([`wizard:removeType:${other.id}`]);
 		await bot.click(`wizard:removeType:${other.id}`, wizard);
 		expect(customIds(wizard)).not.toContain(`wizard:removeType:${other.id}`);
 	});
@@ -478,7 +495,7 @@ describe("several types of tickets", () => {
 			await bot.fillFrom("wizard:addType", wizard, { link: link(other) });
 		}
 		expect(findComponent(wizard, "wizard:addType")?.disabled).toBe(true);
-		// The view with the most components: 10 types and an error
+		expect(customIds(wizard).filter((id) => id.includes("removeType"))).toHaveLength(10);
 		await bot.fillFrom("wizard:type:9", wizard, { emoji: "nope" });
 		expect(textOf(wizard)).toContain("emoji n'a pas été trouvé");
 		await bot.click("wizard:view", wizard);
@@ -492,6 +509,15 @@ describe("several types of tickets", () => {
 		await bot.click("wizard:faq", wizard);
 		for (let i = 0; i < 5; i++)
 			await bot.fillFrom(`wizard:question:${i}`, wizard, { question: "Q", answer: "R" });
+		await bot.click("wizard:view", wizard);
+		bot.discord.failNext("PATCH", /channels/);
+		await bot.click("wizard:save", wizard);
+		expect(bot.takeErrors()).toHaveLength(1);
+		expect(textOf(wizard)).toContain("❌");
+		// The view with the most components: everything and an error
+		await bot.click("wizard:types", wizard);
+		await bot.fillFrom("wizard:type:9", wizard, { emoji: "nope" });
+		expect(textOf(wizard)).toContain("emoji n'a pas été trouvé");
 		await bot.click("wizard:view", wizard);
 		await bot.click("wizard:save", wizard);
 		expect(customIds(panel)).toHaveLength(10);

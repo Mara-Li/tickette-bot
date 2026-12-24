@@ -5,48 +5,37 @@
 import * as Djs from "discord.js";
 
 import { MAX_MESSAGE, MAX_QUESTIONS, type Panel, textLength } from "../tickets/panel";
-import {
-	addFeedback,
-	button,
-	ID,
-	type Session,
-	type Translation,
-	textInput,
-	truncate,
-} from "./ui";
+import { backButton, messageView } from "./messageView";
+import { button, ID, type Session, type Translation, textInput } from "./ui";
 
 const MAX_QUESTION = 100;
 const MAX_ANSWER = 1000;
-const MAX_BUTTON_LABEL = 80;
 
 export function faqView(ul: Translation, session: Session) {
 	const { faq = [] } = session.panel;
-	const container = new Djs.ContainerBuilder().addTextDisplayComponents((text) =>
-		text.setContent(`## ${ul("wizard.faq.title")}\n-# ${ul("wizard.faq.help")}`)
-	);
-	faq.forEach(({ question }, index) => {
-		container.addActionRowComponents<Djs.ButtonBuilder>((row) =>
-			row.addComponents(
-				button(`${ID.question}:${index}`, truncate(question, MAX_BUTTON_LABEL)),
-				new Djs.ButtonBuilder()
-					// With their number, a double click doesn't remove the next question
-					.setCustomId(`${ID.removeQuestion}:${index}:${faq.length}`)
-					.setEmoji("🗑️")
-					.setStyle(Djs.ButtonStyle.Secondary)
-			)
-		);
-	});
-	addFeedback(container, session);
-	return container.addActionRowComponents<Djs.ButtonBuilder>((row) =>
-		row.addComponents(
+	return messageView(ul, session, {
+		name: "faq",
+		placeholder: ul("wizard.faq.select"),
+		options: faq.map(({ question, answer }, index) => ({
+			value: `${ID.question}:${index}`,
+			label: question,
+			description: answer,
+		})),
+		buttons: [
 			button(
 				`${ID.question}:${faq.length}`,
 				ul("wizard.faq.add"),
 				Djs.ButtonStyle.Primary
 			).setDisabled(faq.length >= MAX_QUESTIONS),
-			button(ID.view, ul("wizard.back"))
-		)
-	);
+			backButton(ul),
+		],
+		removable: faq.map(({ question }, index) => ({
+			// With their number, a double click doesn't remove the next question
+			id: `${ID.removeQuestion}:${index}:${faq.length}`,
+			label: question,
+		})),
+		removeLabel: ul("wizard.remove"),
+	});
 }
 
 /** The index after the last question adds a new one */

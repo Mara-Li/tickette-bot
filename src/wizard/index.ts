@@ -67,7 +67,10 @@ import {
 	type Translation,
 } from "./ui";
 
-type WizardInteraction = Djs.ButtonInteraction | Djs.ModalSubmitInteraction;
+/** A button, or an item of a menu */
+type WizardClick = Djs.MessageComponentInteraction;
+type WizardComponent = Djs.ContainerBuilder | ReturnType<typeof panelView>[number];
+type WizardInteraction = WizardClick | Djs.ModalSubmitInteraction;
 
 const SESSION_DURATION = 60 * 60 * 1000;
 
@@ -91,7 +94,7 @@ export function isWizard(
 	interaction: Djs.BaseInteraction
 ): interaction is WizardInteraction {
 	return (
-		(interaction.isButton() || interaction.isModalSubmit()) &&
+		(interaction.isMessageComponent() || interaction.isModalSubmit()) &&
 		interaction.customId.startsWith("wizard:")
 	);
 }
@@ -156,18 +159,19 @@ export async function handleWizard(interaction: WizardInteraction) {
 	session.error = undefined;
 	session.info = undefined;
 
-	if (interaction.isButton()) await handleButton(interaction, id, session);
-	else await handleModal(interaction, session);
+	if (interaction.isModalSubmit()) await handleModal(interaction, session);
+	else await handleClick(interaction, id, session);
 }
 
-async function handleButton(
-	interaction: Djs.ButtonInteraction,
-	id: string,
-	session: Session
-) {
+async function handleClick(interaction: WizardClick, id: string, session: Session) {
 	const ul = ln(interaction.locale);
 	const { panel } = session;
-	const [, action, target, total] = interaction.customId.split(":");
+	const clicked = interaction.isStringSelectMenu()
+		? interaction.values[0]
+		: interaction.customId;
+	// The choice of the menu was only cleared
+	if (!clicked) return await display(interaction, view(ul, session));
+	const [, action, target, total] = clicked.split(":");
 	switch (`wizard:${action}`) {
 		case ID.view:
 			// Also goes back from the types and the questions to the message
@@ -217,16 +221,13 @@ async function handleButton(
 			return await save(interaction, id, session);
 		default:
 			if (session.mode === "panel") return;
-			if (await handleTicketButton(interaction, session)) return;
+			if (await handleTicketClick(interaction, session)) return;
 	}
 	await display(interaction, view(ul, session));
 }
 
 /** Return true if a modal was opened: the wizard must not be displayed again */
-async function handleTicketButton(
-	interaction: Djs.ButtonInteraction,
-	session: TicketSession
-) {
+async function handleTicketClick(interaction: WizardClick, session: TicketSession) {
 	const ul = ln(interaction.locale);
 	const { ticket } = session;
 	const [, action, target] = interaction.customId.split(":");
@@ -399,7 +400,7 @@ function defaultId(prefix: string, used: Set<string>) {
 	return `${prefix}-${i}`;
 }
 
-async function save(interaction: Djs.ButtonInteraction, id: string, session: Session) {
+async function save(interaction: WizardClick, id: string, session: Session) {
 	const ul = ln(interaction.locale);
 	const isResend = interaction.customId === ID.send;
 	const { panel, mode } = session;
@@ -454,7 +455,7 @@ async function saveTemplate({ template, ticket }: TemplateSession, ul: Translati
 }
 
 async function resendPanel(
-	{ guild }: Djs.ButtonInteraction,
+	{ guild }: WizardClick,
 	{ panel }: TemplateSession,
 	ul: Translation
 ) {
@@ -465,7 +466,7 @@ async function resendPanel(
 
 /** Save the template in its channel, then send the button in the chosen one */
 async function createTicket(
-	interaction: Djs.ButtonInteraction,
+	interaction: WizardClick,
 	{ ticket, panel, templateChannel }: CreateSession,
 	ul: Translation
 ) {
@@ -500,9 +501,9 @@ async function createTicket(
 	return result;
 }
 
-function view(ul: Translation, session: Session) {
-	if (session.view === "types") return [typesView(ul, session)];
-	if (session.view === "faq") return [faqView(ul, session)];
+function view(ul: Translation, session: Session): WizardComponent[] {
+	if (session.view === "types") return typesView(ul, session);
+	if (session.view === "faq") return faqView(ul, session);
 	if (session.view === "panel" || session.mode === "panel") return panelView(ul, session);
 	const { view, field = -1, ticket } = session;
 	if (view === "field" && ticket.fields[field]) return [fieldView(ul, session, field)];
@@ -523,16 +524,13 @@ async function open(
 	if (id) keepSession(id, session);
 }
 
-async function display(
-	interaction: WizardInteraction,
-	components: Djs.ContainerBuilder[]
-) {
+async function display(interaction: WizardInteraction, components: WizardComponent[]) {
 	const options = {
 		components,
 		flags: Djs.MessageFlags.IsComponentsV2,
 		allowedMentions: { parse: [] },
 	} as const;
 	if (interaction.deferred) await interaction.editReply(options);
-	else if (interaction.isButton() || interaction.isFromMessage())
+	else if (!interaction.isModalSubmit() || interaction.isFromMessage())
 		await interaction.update(options);
 }

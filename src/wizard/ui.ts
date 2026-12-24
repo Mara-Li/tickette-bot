@@ -67,6 +67,7 @@ export const ID = {
 	options: "wizard:options",
 	back: "wizard:back",
 	view: "wizard:view",
+	part: "wizard:part",
 	content: "wizard:content",
 	look: "wizard:look",
 	removeLook: "wizard:removeLook",
@@ -125,11 +126,15 @@ export function channelLabel(ul: Translation, channel?: string) {
 		);
 }
 
-/** Add the result of the last action to the wizard, if there is one */
-export function addFeedback(container: Djs.ContainerBuilder, { error, info }: Session) {
+/** The result of the last action, if there is one */
+export function feedback({ error, info }: Session) {
 	const content = error ? `❌ ${error}` : info;
-	if (content)
-		container.addTextDisplayComponents((text) => text.setContent(truncate(content, 600)));
+	if (content) return new Djs.TextDisplayBuilder().setContent(truncate(content, 600));
+}
+
+export function addFeedback(container: Djs.ContainerBuilder, session: Session) {
+	const text = feedback(session);
+	if (text) container.addTextDisplayComponents(text);
 }
 
 /** Replace the wizard once it is over */

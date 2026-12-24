@@ -166,23 +166,23 @@ If the public message was deleted, **"Send the message again"** creates a new on
 
 ### On the public message
 
-The public message is the one with the button to create a ticket. A preview is updated after each change, and nothing is applied before you click on "Save".
+The public message is the one with the button to create a ticket. Choose what to edit in the menu. A preview is updated after each change, and nothing is applied before you click on "Save".
 
-| Button | Options                                                                              |
+| Part   | Options                                                                              |
 |--------|--------------------------------------------------------------------------------------|
 | Text   | Title, message (max 3500 characters), footer, and channel                            |
 | Look   | Color, thumbnail and its size, and banner. The images are uploaded from the form (max 10 MB) |
 | Types of tickets | Text, emoji (standard, or the name of an emoji of the server) and color of each button. See below |
 | FAQ    | Up to 5 questions, which the members can unfold to read the answers before opening a ticket. The whole message can't exceed 4000 characters |
 
-The 🗑️ buttons remove the color, the thumbnail or the banner.
+The **"…"** menu removes the color, the thumbnail or the banner.
 
 #### Several types of tickets on the same message
 
 1. Create each type with `/new`
 2. Edit one of the public messages, then open **"Types of tickets"**
 3. **Add a type**: choose a pinned template, or paste the link of the message with its `ticket.json` file
-4. Click on a type to edit it, or on 🗑️ to remove it from the message
+4. Choose a type in the menu to edit it, or remove it from the message with the **"…"** menu
 5. Choose to display them as **buttons**, or as a **menu** with a description for each type
 
 A message can have up to 10 types. Removing one from the message keeps its template. You can then delete the public messages you no longer need.

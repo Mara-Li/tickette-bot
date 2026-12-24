@@ -1,16 +1,14 @@
 {
     "compilerOptions": {
         "target": "ESNext",
-        "module": "nodenext",
+        "module": "esnext",
         "rootDir": "./",
         "outDir": "./dist/",
         "strict": true,
-        "moduleResolution": "nodenext",
+        "moduleResolution": "bundler",
         "importHelpers": true,
         "experimentalDecorators": true,
-        "esModuleInterop": true,
         "skipLibCheck": true,
-        "allowSyntheticDefaultImports": true,
         "allowJs": true,
         "checkJs": false,
         "resolveJsonModule": true,

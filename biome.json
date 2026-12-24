@@ -96,7 +96,7 @@
 			}
 		},
 		{
-			"includes": ["**/tests/constant.ts"],
+			"includes": ["**/tests/**"],
 			"linter": {
 				"rules": {
 					"style": {

@@ -1,173 +1,267 @@
 {
-  "common": {
-    "channel": "channel",
-    "editLabel": "edit",
-    "field": "field",
-    "role": "role",
-    "toggle": "toggle"
-  },
-  "created": "Ticket created !",
-  "edit": {
-    "field": {
-      "added": "Field {{- field}} added successfully",
-      "edited": "Field {{- field}} edited successfully",
-      "removed": "Field {{- field}} removed successfully"
-    }
-  },
-  "embed": {
-    "content": {
-      "description": "Embed's content",
-      "title": "description"
-    },
-    "description": "Edit or resend the embed for the ticket creation",
-    "edit": {
-      "channel": {
-        "description": "The channel where the embed can be resend"
-      },
-      "color": {
-        "description": "Allow to changing the color. Hexadecimal value, rgb value, or via a color name",
-        "name": "color"
-      },
-      "description": "Edit the embed for the ticket creation",
-      "error": {
-        "invalidColor": "The color is not valid. You must use a hexadecimal value, a rgb value (in the format `(1, 2, 3)` or `[1,2,3]`) or [a color name from this list](https://old.discordjs.dev/#/docs/discord.js/main/typedef/Colors)",
-        "noEmbed": "The message has no embed"
-      },
-      "success": {
-        "jump": "Embed edited.\n[Jump to message]({{- url}})",
-        "simple": "Embed edited"
-      },
-      "thumbnail": {
-        "description": "The image to add to the embed",
-        "name": "thumbnail"
-      }
-    },
-    "name": "embed",
-    "resend": {
-      "channel": "the channel where to recreate the embed",
-      "description": "Recreate the embed from the template",
-      "error": {
-        "notSend": "The message was not send for an unknown reason."
-      },
-      "name": "recreate"
-    },
-    "title": {
-      "description": "Embed's title",
-      "title": "title"
-    }
-  },
-  "error": {
-    "attachment": "Error while editing the template: the message has no attachment.",
-    "channel": "Error while editing the template: message not found.You need to use the command in the same channel the template JSON was saved.",
-    "field": {
-      "exist": "Error while editing the template: the field `{{-field}}` already exist.",
-      "notfound": "Error while editing the template: the field `{{- field}}` was not found.",
-      "tooMuch": "Error while editing the template: the template has too much fields. You can't have more than 5 fields."
-    },
-    "footer": "Error while editing the template: the embed footer is not in the good format.",
-    "notFound": "The message was not found: you need to use the command in the template's channel.",
-    "textChannel": "This command can only be used in a text channel"
-  },
-  "field": {
-    "channel": "Channel select",
-    "command": {
-      "add": {
-        "description": "Add a field to the template",
-        "name": "add"
-      },
-      "description": "Edit the fields of the template",
-      "edit": {
-        "description": "Edit a field of the template"
-      },
-      "remove": {
-        "description": "Delete a field from the template",
-        "name": "delete"
-      },
-      "title": "fields"
-    },
-    "description": "The field description",
-    "fieldId": "field_id",
-    "id": "The field's id (short/simple). Use it in the thread name with the \"{{value}}\" syntax",
-    "mention": "Mentionable select",
-    "name": "The field name",
-    "paragraph": "Paragraph",
-    "required": "Is the field required ?",
-    "role": "Role select",
-    "short": "Short",
-    "type": "The field type in the modal (text or selection type)",
-    "user": "User select"
-  },
-  "messageId": {
-    "description": "The message ID of the embed. You must use the command in the same channel as the embed.",
-    "title": "message_id"
-  },
-  "modal": {
-    "button": "Create ticket",
-    "description": "{{- user}} created a new ticket !\n Here are the informations provided by the user:",
-    "ticket": "New ticket"
-  },
-  "new": {
-    "channel": {
-      "description": "The channel where the ticket will be created"
-    },
-    "description": "Create a new template",
-    "embed_content": {
-      "description": "The message in the embed",
-      "name": "embed.content.title"
-    },
-    "name": "new",
-    "role": {
-      "description": "The role of people who need to be added to the template"
-    },
-    "thread_name": {
-      "description": "The thread name. Can use field ids with the syntax \"{{value}}\"",
-      "name": "thread_name"
-    }
-  },
-  "ping": {
-    "description": "Ping role after ticket creation",
-    "success": {
-      "false": "Role(s) won't be mentionned",
-      "true": "The role(s) will be mentionned"
-    },
-    "title": "ping",
-    "toggle": "Mention or not "
-  },
-  "private_thread": {
-    "audit": "Private thread created by {{- user}}.",
-    "creating": "Created thread successfully!",
-    "description": "Start a new private thread",
-    "invalid": "Invalid channel used",
-    "message": {
-      "description": "Type the first message in your thread",
-      "name": "message"
-    },
-    "modal": {
-      "label": "Users/role to add",
-      "title": "New private thread"
-    },
-    "name": "private_thread",
-    "no_response": "No response",
-    "thread_name": {
-      "description": "Type a name for your thread",
-      "name": "name"
-    }
-  },
-  "reason": "Ticket created by {{- nickname}}",
-  "rename": {
-    "description": "Edit the template of the ticket name",
-    "title": "rename"
-  },
-  "role": {
-    "choice": {
-      "add": "Add",
-      "description": "If you want to add or remove roles",
-      "name": "choice",
-      "remove": "Remove"
-    },
-    "description": "Edit the role of the template",
-    "role": {
-      "description": "The role to add or remove"
-    }
-  }
+	"common": {
+		"field": "field"
+	},
+	"created": "Your ticket was created: {{- thread}}",
+	"editTicket": {
+		"name": "Edit ticket",
+		"notTicket": "This message is neither a ticket template (with the `ticket.json` file), nor a message with the button to create a ticket."
+	},
+	"error": {
+		"field": {
+			"exist": "Error while editing the template: the field `{{-field}}` already exist.",
+			"invalidId": "The field id can't contain `{` or `}`.",
+			"tooMuch": "Error while editing the template: the template has too much fields. You can't have more than 5 fields."
+		},
+		"limit": "You already have {{max}} open ticket(s) of this type: {{- threads}}\nClose one before opening another.",
+		"pending": "Your ticket is already being created.",
+		"template": "This ticket type no longer exists: its template was deleted.",
+		"templateChannel": "I can't save the template in {{- channel}}. I must be able to see the channel and its history, send messages and attach files.",
+		"textChannel": "This command can only be used in a text channel",
+		"unknown": "Something went wrong. Please try again, or contact an administrator of the server."
+	},
+	"field": {
+		"channel": "Channel select",
+		"choice": "List of choices",
+		"file": "File",
+		"mention": "Mentionable select",
+		"paragraph": "Paragraph",
+		"role": "Role select",
+		"short": "Short",
+		"user": "User select"
+	},
+	"logs": {
+		"by": "By",
+		"closed": "Ticket closed",
+		"closer": "Closed by",
+		"opened": "Ticket opened",
+		"opener": "Opened by",
+		"reopened": "Ticket reopened",
+		"thread": "Ticket",
+		"type": "Type"
+	},
+	"modal": {
+		"button": "Create ticket",
+		"description": "{{- user}} created a new ticket !\n Here are the informations provided by the user:",
+		"ticket": "New ticket"
+	},
+	"new": {
+		"description": "Create a new template",
+		"name": "new",
+		"templateChannel": {
+			"description": "Where to save the template, the file needed to open the tickets (default: this channel)",
+			"name": "template_channel"
+		}
+	},
+	"private_thread": {
+		"audit": "Private thread created by {{- user}}.",
+		"creating": "Private thread created: {{- thread}}",
+		"description": "Start a new private thread",
+		"invalid": "Invalid channel used",
+		"message": {
+			"description": "Type the first message in your thread",
+			"name": "message"
+		},
+		"modal": {
+			"label": "Users/role to add",
+			"title": "New private thread"
+		},
+		"name": "private_thread",
+		"thread_name": {
+			"description": "Type a name for your thread",
+			"name": "name"
+		}
+	},
+	"reason": "Ticket created by {{- nickname}}",
+	"ticket": {
+		"alreadyClosed": "This ticket is already closed.",
+		"alreadyOpen": "This ticket is already open.",
+		"close": "Close the ticket",
+		"closed": "Ticket closed by {{- user}}.",
+		"closeTitle": "Close the ticket",
+		"deleted": "This ticket no longer exists.",
+		"fileError": "The file {{- name}} could not be added: it is too big, or no longer available.",
+		"notAllowed": "You are not allowed to do this.",
+		"reason": "Reason",
+		"reopen": "Reopen",
+		"reopened": "Ticket reopened by {{- user}}.",
+		"welcome": "Welcome {{- user}}! The team will answer you as soon as possible."
+	},
+	"wizard": {
+		"back": "Back",
+		"cancel": "Cancel",
+		"cancelled": "Cancelled, nothing was saved.",
+		"channel": {
+			"help": "The message with the button is sent here. Each ticket is a private thread of this channel.",
+			"label": "Ticket channel"
+		},
+		"choices": {
+			"empty": "No choice yet",
+			"error": "Write between 1 and {{max}} choices, of {{length}} characters maximum each.",
+			"help": "One per line: {{max}} at most, of {{length}} characters maximum",
+			"label": "Choices",
+			"missing": "The field \"{{- field}}\" has no choice: click on its \"Edit\" button, then on \"Choices\".",
+			"title": "Choices"
+		},
+		"create": "Create",
+		"created": "✅ Ticket type created: [see the message]({{- url}})\nTo edit it: right click > Apps > Edit ticket, on this message for its look, or on the [template]({{- template}}) for the fields, roles and thread name.",
+		"edit": "Edit",
+		"error": {
+			"pin": "I could not pin the template message: don't delete it, it is needed to open tickets.",
+			"save": "The template could not be saved. Check that the message still exists.",
+			"send": "The message could not be sent. Check that I can see the channel, send messages in it, and that the images are still available."
+		},
+		"expired": "This panel has expired. Run the command again.",
+		"faq": {
+			"add": "Add a question",
+			"answer": "Answer",
+			"edit": "Edit the question",
+			"help": "Members can unfold them before opening a ticket. Click on one to edit it",
+			"open": "FAQ ({{number}})",
+			"question": "Question",
+			"title": "Frequently asked questions",
+			"tooLong": "With the questions, the message is too long: {{length}} characters, for a maximum of {{max}}."
+		},
+		"field": {
+			"add": "Add a field",
+			"description": {
+				"help": "Shown under the question, like this one",
+				"label": "Help text"
+			},
+			"edit": "Edit the field",
+			"id": {
+				"help": "To use the answer in the thread name, with {{- example}}. Automatic if empty.",
+				"label": "Identifier"
+			},
+			"name": "Question",
+			"required": "Required",
+			"type": "Answer type"
+		},
+		"fields": "Fields ({{count}}/{{max}})",
+		"message": "Message",
+		"name": "Title",
+		"options": {
+			"error": {
+				"intent": "The copy of the messages needs the \"Message Content\" intent: enable it in the Discord developer portal, then restart the bot. Until then, no copy is made.",
+				"logs": "I can't write in {{- channel}}: I must be able to see it, send messages, embed links and attach files.",
+				"maxOpen": "The limit must be a number.",
+				"transcript": "Choose a log channel to keep a copy of the messages."
+			},
+			"logs": {
+				"help": "Follows the tickets being opened, closed and reopened",
+				"label": "Logs"
+			},
+			"maxOpen": {
+				"help": "Number of tickets of this type open at the same time. Empty for no limit.",
+				"label": "Limit per member",
+				"short": "{{max}} max per member"
+			},
+			"none": "none",
+			"ping": {
+				"help": "Otherwise, they are added without notification",
+				"label": "Ping the roles"
+			},
+			"title": "Options",
+			"transcript": {
+				"help": "Sent in the logs when the ticket is closed",
+				"label": "Copy of the messages"
+			},
+			"welcome": {
+				"help": "First message of the ticket. Variables such as {{- example}}, or those of the fields",
+				"label": "Welcome message"
+			}
+		},
+		"panel": {
+			"color": {
+				"help": "Shown on the edge of the message",
+				"label": "Color"
+			},
+			"content": "Text",
+			"emoji": {
+				"help": "A standard emoji, or the name of an emoji of this server",
+				"label": "Emoji"
+			},
+			"error": {
+				"channel": "Choose the channel of the message, with the \"Text\" button.",
+				"emoji": "This emoji was not found: use a standard one, or one of this server.",
+				"image": "This image can't be used: it must be an image under 10 MB.",
+				"refused": "Discord refused this change, it was not applied.",
+				"tooLong": "The message is too long: {{max}} characters maximum."
+			},
+			"footer": {
+				"help": "In small print, at the end of the message",
+				"label": "Footer"
+			},
+			"image": {
+				"help": "In full width, under the message. Empty to keep the current one.",
+				"label": "Banner"
+			},
+			"look": "Look",
+			"open": "Look of the message",
+			"preview": "Preview",
+			"resend": "Send the message again",
+			"saved": "✅ [Message]({{- url}}) updated.",
+			"sent": "✅ [Message]({{- url}}) sent.",
+			"style": {
+				"1": "Blue",
+				"2": "Grey",
+				"3": "Green",
+				"4": "Red",
+				"label": "Color of the button"
+			},
+			"thumbnail": {
+				"help": "Small, next to the message. Empty to keep the current one.",
+				"label": "Thumbnail"
+			},
+			"thumbnailSize": {
+				"0": "Large",
+				"2": "Medium",
+				"4": "Small",
+				"label": "Size of the thumbnail"
+			}
+		},
+		"remove": "Remove",
+		"roles": {
+			"help": "Added to every ticket",
+			"label": "Roles"
+		},
+		"save": "Save",
+		"saved": "✅ [Template]({{- url}}) saved.",
+		"send": "Send",
+		"templateChannel": "Template channel",
+		"threadName": {
+			"help": "Variables such as {{- example}}, or the identifier of a field",
+			"label": "Thread name"
+		},
+		"title": {
+			"edit": "Edit the ticket type",
+			"new": "New ticket type"
+		},
+		"types": {
+			"add": "Add a type",
+			"asButtons": "Display: buttons",
+			"asMenu": "Display: menu",
+			"description": {
+				"help": "Shown under the name, only in a menu",
+				"label": "Description"
+			},
+			"edit": "Edit the type of ticket",
+			"error": {
+				"notFound": "Template not found: choose one in the list, or paste the link of the message with the `ticket.json` file.",
+				"tooMany": "This message has too many types of tickets.",
+				"used": "This type of ticket is already in the message."
+			},
+			"help": "Click on a type to edit it, or on 🗑️ to remove it (its template is kept)",
+			"label": "Text of the button",
+			"link": {
+				"help": "Link of the message with the ticket.json file, if it is not in the list",
+				"label": "Link of the template"
+			},
+			"open": "Types of tickets ({{number}})",
+			"placeholder": "Choose a type of ticket",
+			"template": "Pinned templates",
+			"title": "Types of tickets"
+		},
+		"unknownVariables": "No field for: {{- variables}}"
+	}
 }

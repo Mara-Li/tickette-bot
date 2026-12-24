@@ -1,173 +1,267 @@
 {
-  "common": {
-    "channel": "channel",
-    "editLabel": "modifier",
-    "field": "champs",
-    "role": "role",
-    "toggle": "changer"
-  },
-  "created": "Ticket créé !",
-  "edit": {
-    "field": {
-      "added": "Champ {{- field}} ajouté avec succès",
-      "edited": "Champ {{- field}} édité avec succès",
-      "removed": "Champ {{- field}} supprimé avec succès"
-    }
-  },
-  "embed": {
-    "content": {
-      "description": "Le contenu de l'embed",
-      "title": "description"
-    },
-    "description": "Modifier ou renvoyer l'embed pour la création de ticket",
-    "edit": {
-      "channel": {
-        "description": "Le channel où l'embed peut être renvoyé (supprimera l'ancien)"
-      },
-      "color": {
-        "description": "La couleur de l'embed. Accepte des valeurs hexadecimal, rgb ou un nom de couleur",
-        "name": "couleur"
-      },
-      "description": "Modifier l'embed pour la création de ticket",
-      "error": {
-        "invalidColor": "La couleur n'est pas valide. Merci d'utiliser une valeur hexadécimal, un [nom de couleur depuis cette liste](https://old.discordjs.dev/#/docs/discord.js/main/typedef/Colors) ou une valeur rgb.",
-        "noEmbed": "Le message n'a pas d'embed."
-      },
-      "success": {
-        "jump": "Embed modifié.\n[Cliquez ici pour voir le message]({{- url}})",
-        "simple": "Embed modifié."
-      },
-      "thumbnail": {
-        "description": "L'image à ajouter à l'embed",
-        "name": "thumbnail"
-      }
-    },
-    "name": "embed",
-    "resend": {
-      "channel": "Le channel où l'embed doit être re-créé",
-      "description": "Recréer l'embed dans un channel depuis la template",
-      "error": {
-        "notSend": "Le message n'a pas été envoyé pour une raison inconnue."
-      },
-      "name": "recréé"
-    },
-    "title": {
-      "description": "Le titre de l'embed",
-      "title": "titre"
-    }
-  },
-  "error": {
-    "attachment": "Erreur lors de l'édition du template : le message n'a pas de fichier joint.",
-    "channel": "Erreur lors de l'édition du template : message non trouvé. Vous devez utiliser la commande dans le même channel que le JSON du template.",
-    "field": {
-      "exist": "Erreur lors de l'édition du template : le champ `{{- field}}` existe déjà.",
-      "notfound": "Erreur lors de l'édition du template : le champ `{{- field}}` n'a pas été trouvé.",
-      "tooMuch": "Erreur lors de l'édition du template : le template a trop de champs. Vous ne pouvez pas avoir plus de 5 champs."
-    },
-    "footer": "Erreur lors de l'édition du template : le footer de l'embed n'a pas le bon format.",
-    "notFound": "Le message n'a pas été trouvé : vous devez utiliser la commande dans le même channel que l'embed.",
-    "textChannel": "Cette commande ne peut être utilisée que dans un channel."
-  },
-  "field": {
-    "channel": "Sélection de salon",
-    "command": {
-      "add": {
-        "description": "Ajouter un champ au modèle",
-        "name": "ajouter"
-      },
-      "description": "Modifier les champs du modèle",
-      "edit": {
-        "description": "Modifier un champ du modèle"
-      },
-      "remove": {
-        "description": "Supprimer un champ du modèle",
-        "name": "supprimer"
-      },
-      "title": "champs"
-    },
-    "description": "La description du champ",
-    "fieldId": "field_id",
-    "id": "L'id du champ (court/simple). Utilisez-le dans le nom de la discussion avec la syntaxe \"{{valeur}}\".",
-    "mention": "Sélection de mentionnable",
-    "name": "Le nom du champ",
-    "paragraph": "Paragraphe",
-    "required": "Le champ est-il obligatoire ?",
-    "role": "Sélection de rôle",
-    "short": "Court",
-    "type": "Le type du champ dans le modal (texte ou un type de sélection)",
-    "user": "Sélection d'utilisateur"
-  },
-  "messageId": {
-    "description": "L'ID du message de l'embed. Vous devez utiliser la commande dans le même channel que l'embed.",
-    "title": "message_id"
-  },
-  "modal": {
-    "button": "Créer un ticket",
-    "description": "{{- user}} a créé un nouveau ticket !\n Voici les informations fournies par l'utilisateur :",
-    "ticket": "Nouveau ticket"
-  },
-  "new": {
-    "channel": {
-      "description": "Le channel où le ticket sera créé"
-    },
-    "description": "Créer une nouvelle template",
-    "embed_content": {
-      "description": "Le message dans l'embed",
-      "name": "embed.content.title"
-    },
-    "name": "nouveau",
-    "role": {
-      "description": "Le rôle des personnes qui doivent être ajoutées à la template"
-    },
-    "thread_name": {
-      "description": "Le titre du fil. Peut utiliser les id des champs avec la syntaxe \"{{valeur}}\"",
-      "name": "thread_name"
-    }
-  },
-  "ping": {
-    "description": "Mentionner le(s) rôle(s) après la création du ticket",
-    "success": {
-      "false": "Les role(s) ne seront pas mentionné(s)",
-      "true": "Le(s) role(s) seront mentionné(s)"
-    },
-    "title": "mention",
-    "toggle": "Mentionner ou non le(s) rôle(s)"
-  },
-  "private_thread": {
-    "audit": "Fil créé par {{- user}}.",
-    "creating": "Le fil a bien été créé !",
-    "description": "Démarrer un nouveau fil privé",
-    "invalid": "Channel invalid utilisé",
-    "message": {
-      "description": "Saisis le premier message de ton fil",
-      "name": "message"
-    },
-    "modal": {
-      "label": "Utilisateurs / rôle à ajouter",
-      "title": "Nouveau fil privé"
-    },
-    "name": "private_thread",
-    "no_response": "Aucune réponse",
-    "thread_name": {
-      "description": "Saisis un nom pour ton fil",
-      "name": "name"
-    }
-  },
-  "reason": "Ticket créé par {{- nickname}}",
-  "rename": {
-    "description": "Modifier la template du nom du ticket",
-    "title": "rename"
-  },
-  "role": {
-    "choice": {
-      "add": "Ajouter",
-      "description": "L'action à effectuer",
-      "name": "action",
-      "remove": "Supprimer"
-    },
-    "description": "Ajouter ou supprimer un rôle de la template",
-    "role": {
-      "description": "Le rôle à ajouter ou supprimer"
-    }
-  }
+	"common": {
+		"field": "champs"
+	},
+	"created": "Votre ticket a été créé : {{- thread}}",
+	"editTicket": {
+		"name": "Modifier le ticket",
+		"notTicket": "Ce message n'est ni un template de ticket (avec le fichier `ticket.json`), ni un message avec le bouton pour créer un ticket."
+	},
+	"error": {
+		"field": {
+			"exist": "Erreur lors de l'édition du template : le champ `{{- field}}` existe déjà.",
+			"invalidId": "L'identifiant du champ ne peut pas contenir `{` ou `}`.",
+			"tooMuch": "Erreur lors de l'édition du template : le template a trop de champs. Vous ne pouvez pas avoir plus de 5 champs."
+		},
+		"limit": "Vous avez déjà {{max}} ticket(s) de ce type ouvert(s) : {{- threads}}\nFermez-en un avant d'en ouvrir un autre.",
+		"pending": "Votre ticket est déjà en cours de création.",
+		"template": "Ce type de ticket n'existe plus : son template a été supprimé.",
+		"templateChannel": "Je ne peux pas enregistrer le template dans {{- channel}}. Je dois pouvoir voir le salon et son historique, envoyer des messages et joindre des fichiers.",
+		"textChannel": "Cette commande ne peut être utilisée que dans un channel.",
+		"unknown": "Une erreur est survenue. Réessayez, ou contactez un administrateur du serveur."
+	},
+	"field": {
+		"channel": "Sélection de salon",
+		"choice": "Liste de choix",
+		"file": "Fichier",
+		"mention": "Sélection de mentionnable",
+		"paragraph": "Paragraphe",
+		"role": "Sélection de rôle",
+		"short": "Court",
+		"user": "Sélection d'utilisateur"
+	},
+	"logs": {
+		"by": "Par",
+		"closed": "Ticket fermé",
+		"closer": "Fermé par",
+		"opened": "Ticket ouvert",
+		"opener": "Ouvert par",
+		"reopened": "Ticket rouvert",
+		"thread": "Ticket",
+		"type": "Type"
+	},
+	"modal": {
+		"button": "Créer un ticket",
+		"description": "{{- user}} a créé un nouveau ticket !\n Voici les informations fournies par l'utilisateur :",
+		"ticket": "Nouveau ticket"
+	},
+	"new": {
+		"description": "Créer une nouvelle template",
+		"name": "nouveau",
+		"templateChannel": {
+			"description": "Où enregistrer le template, le fichier nécessaire pour ouvrir les tickets (défaut : ce salon)",
+			"name": "salon_template"
+		}
+	},
+	"private_thread": {
+		"audit": "Fil créé par {{- user}}.",
+		"creating": "Le fil privé a été créé : {{- thread}}",
+		"description": "Démarrer un nouveau fil privé",
+		"invalid": "Channel invalid utilisé",
+		"message": {
+			"description": "Saisis le premier message de ton fil",
+			"name": "message"
+		},
+		"modal": {
+			"label": "Utilisateurs / rôle à ajouter",
+			"title": "Nouveau fil privé"
+		},
+		"name": "private_thread",
+		"thread_name": {
+			"description": "Saisis un nom pour ton fil",
+			"name": "name"
+		}
+	},
+	"reason": "Ticket créé par {{- nickname}}",
+	"ticket": {
+		"alreadyClosed": "Ce ticket est déjà fermé.",
+		"alreadyOpen": "Ce ticket est déjà ouvert.",
+		"close": "Fermer le ticket",
+		"closed": "Ticket fermé par {{- user}}.",
+		"closeTitle": "Fermer le ticket",
+		"deleted": "Ce ticket n'existe plus.",
+		"fileError": "Le fichier {{- name}} n'a pas pu être ajouté : il est trop lourd, ou n'est plus disponible.",
+		"notAllowed": "Vous n'avez pas le droit de faire cela.",
+		"reason": "Raison",
+		"reopen": "Rouvrir",
+		"reopened": "Ticket rouvert par {{- user}}.",
+		"welcome": "Bienvenue {{- user}} ! L'équipe vous répondra dès que possible."
+	},
+	"wizard": {
+		"back": "Retour",
+		"cancel": "Annuler",
+		"cancelled": "Annulé, rien n'a été enregistré.",
+		"channel": {
+			"help": "Le message avec le bouton y sera envoyé. Chaque ticket sera un fil privé de ce salon.",
+			"label": "Salon des tickets"
+		},
+		"choices": {
+			"empty": "Aucun choix pour l'instant",
+			"error": "Écrivez entre 1 et {{max}} choix, de {{length}} caractères maximum chacun.",
+			"help": "Un par ligne : {{max}} au maximum, de {{length}} caractères maximum",
+			"label": "Choix",
+			"missing": "Le champ « {{- field}} » n'a aucun choix : cliquez sur son bouton « Modifier », puis sur « Choix ».",
+			"title": "Choix"
+		},
+		"create": "Créer",
+		"created": "✅ Type de ticket créé : [voir le message]({{- url}})\nPour le modifier : clic droit > Applications > Modifier le ticket, sur ce message pour son apparence, ou sur le [template]({{- template}}) pour les champs, les rôles et le nom du fil.",
+		"edit": "Modifier",
+		"error": {
+			"pin": "Je n'ai pas pu épingler le message du template : ne le supprimez pas, il est nécessaire pour ouvrir les tickets.",
+			"save": "Le template n'a pas pu être enregistré. Vérifiez que le message existe toujours.",
+			"send": "Le message n'a pas pu être envoyé. Vérifiez que je peux voir le salon, y envoyer des messages, et que les images sont toujours disponibles."
+		},
+		"expired": "Ce panneau a expiré. Relancez la commande.",
+		"faq": {
+			"add": "Ajouter une question",
+			"answer": "Réponse",
+			"edit": "Modifier la question",
+			"help": "Les membres peuvent les déplier avant d'ouvrir un ticket. Cliquez sur l'une d'elles pour la modifier",
+			"open": "FAQ ({{number}})",
+			"question": "Question",
+			"title": "Questions fréquentes",
+			"tooLong": "Avec les questions, le message est trop long : {{length}} caractères, pour {{max}} au maximum."
+		},
+		"field": {
+			"add": "Ajouter un champ",
+			"description": {
+				"help": "Affiché sous la question, comme ici",
+				"label": "Texte d'aide"
+			},
+			"edit": "Modifier le champ",
+			"id": {
+				"help": "Pour utiliser la réponse dans le nom du fil, avec {{- example}}. Automatique si vide.",
+				"label": "Identifiant"
+			},
+			"name": "Question",
+			"required": "Obligatoire",
+			"type": "Type de réponse"
+		},
+		"fields": "Champs ({{count}}/{{max}})",
+		"message": "Message",
+		"name": "Titre",
+		"options": {
+			"error": {
+				"intent": "La copie des messages nécessite l'intent « Message Content » : activez-le dans le portail développeur de Discord, puis redémarrez le bot. En attendant, aucune copie n'est faite.",
+				"logs": "Je ne peux pas écrire dans {{- channel}} : je dois pouvoir voir le salon, envoyer des messages, intégrer des liens et joindre des fichiers.",
+				"maxOpen": "La limite doit être un nombre.",
+				"transcript": "Choisissez un salon de logs pour garder une copie des messages."
+			},
+			"logs": {
+				"help": "Suit l'ouverture, la fermeture et la réouverture des tickets",
+				"label": "Logs"
+			},
+			"maxOpen": {
+				"help": "Nombre de tickets de ce type ouverts en même temps. Vide pour aucune limite.",
+				"label": "Limite par membre",
+				"short": "{{max}} max par membre"
+			},
+			"none": "aucune",
+			"ping": {
+				"help": "Sinon, ils sont ajoutés sans notification",
+				"label": "Mentionner les rôles"
+			},
+			"title": "Options",
+			"transcript": {
+				"help": "Envoyée dans les logs à la fermeture du ticket",
+				"label": "Copie des messages"
+			},
+			"welcome": {
+				"help": "Premier message du ticket. Variables comme {{- example}}, ou celles des champs",
+				"label": "Message d'accueil"
+			}
+		},
+		"panel": {
+			"color": {
+				"help": "Affichée sur le bord du message",
+				"label": "Couleur"
+			},
+			"content": "Texte",
+			"emoji": {
+				"help": "Un emoji standard, ou le nom d'un emoji de ce serveur",
+				"label": "Emoji"
+			},
+			"error": {
+				"channel": "Choisissez le salon du message, avec le bouton « Texte ».",
+				"emoji": "Cet emoji n'a pas été trouvé : utilisez un emoji standard, ou un emoji de ce serveur.",
+				"image": "Cette image ne peut pas être utilisée : il faut une image de moins de 10 Mo.",
+				"refused": "Discord a refusé cette modification, elle n'a pas été appliquée.",
+				"tooLong": "Le message est trop long : {{max}} caractères maximum."
+			},
+			"footer": {
+				"help": "En petit, à la fin du message",
+				"label": "Pied de page"
+			},
+			"image": {
+				"help": "En pleine largeur, sous le message. Vide pour garder l'actuelle.",
+				"label": "Bannière"
+			},
+			"look": "Apparence",
+			"open": "Apparence du message",
+			"preview": "Aperçu",
+			"resend": "Renvoyer le message",
+			"saved": "✅ [Message]({{- url}}) modifié.",
+			"sent": "✅ [Message]({{- url}}) envoyé.",
+			"style": {
+				"1": "Bleu",
+				"2": "Gris",
+				"3": "Vert",
+				"4": "Rouge",
+				"label": "Couleur du bouton"
+			},
+			"thumbnail": {
+				"help": "En petit, à côté du message. Vide pour garder l'actuelle.",
+				"label": "Miniature"
+			},
+			"thumbnailSize": {
+				"0": "Grande",
+				"2": "Moyenne",
+				"4": "Petite",
+				"label": "Taille de la miniature"
+			}
+		},
+		"remove": "Supprimer",
+		"roles": {
+			"help": "Ajoutés à chaque ticket",
+			"label": "Rôles"
+		},
+		"save": "Enregistrer",
+		"saved": "✅ [Template]({{- url}}) enregistré.",
+		"send": "Envoyer",
+		"templateChannel": "Salon du template",
+		"threadName": {
+			"help": "Variables comme {{- example}}, ou l'identifiant d'un champ",
+			"label": "Nom du fil"
+		},
+		"title": {
+			"edit": "Modifier le type de ticket",
+			"new": "Nouveau type de ticket"
+		},
+		"types": {
+			"add": "Ajouter un type",
+			"asButtons": "Affichage : boutons",
+			"asMenu": "Affichage : menu",
+			"description": {
+				"help": "Affichée sous le nom, uniquement dans un menu",
+				"label": "Description"
+			},
+			"edit": "Modifier le type de ticket",
+			"error": {
+				"notFound": "Template introuvable : choisissez-en un dans la liste, ou collez le lien du message contenant le fichier `ticket.json`.",
+				"tooMany": "Ce message a trop de types de tickets.",
+				"used": "Ce type de ticket est déjà dans le message."
+			},
+			"help": "Cliquez sur un type pour le modifier, ou sur 🗑️ pour le retirer (son template est conservé)",
+			"label": "Texte du bouton",
+			"link": {
+				"help": "Lien du message avec le fichier ticket.json, s'il n'est pas dans la liste",
+				"label": "Lien du template"
+			},
+			"open": "Types de tickets ({{number}})",
+			"placeholder": "Choisissez un type de ticket",
+			"template": "Templates épinglés",
+			"title": "Types de tickets"
+		},
+		"unknownVariables": "Aucun champ pour : {{- variables}}"
+	}
 }

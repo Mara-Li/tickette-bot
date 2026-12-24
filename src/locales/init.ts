@@ -1,6 +1,6 @@
 import i18next from "i18next";
-import * as EnglishUS from "./language/en.json";
-import * as French from "./language/fr.json";
+import EnglishUS from "./language/en.json";
+import French from "./language/fr.json";
 
 export const resources = {
 	en: { translation: EnglishUS },

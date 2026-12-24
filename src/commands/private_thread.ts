@@ -11,9 +11,12 @@ import { cmdLn, ln } from "../locales";
 
 const t = i18next.getFixedT("en");
 
+const MODAL_DURATION = 5 * 60 * 1000;
+
 export const privateThread = {
 	data: new Djs.SlashCommandBuilder()
 		.setName(t("private_thread.name"))
+		.setDefaultMemberPermissions(Djs.PermissionFlagsBits.ManageChannels)
 		.setDescription(t("private_thread.description"))
 		.setNameLocalizations(cmdLn("private_thread.name"))
 		.setDescriptionLocalizations(cmdLn("private_thread.description"))
@@ -23,6 +26,7 @@ export const privateThread = {
 				.setDescription(t("private_thread.thread_name.description"))
 				.setNameLocalizations(cmdLn("private_thread.thread_name.name"))
 				.setDescriptionLocalizations(cmdLn("private_thread.thread_name.description"))
+				.setMaxLength(100)
 				.setRequired(true)
 		)
 		.addStringOption((option) =>
@@ -31,6 +35,7 @@ export const privateThread = {
 				.setDescription(t("private_thread.message.description"))
 				.setNameLocalizations(cmdLn("private_thread.message.name"))
 				.setDescriptionLocalizations(cmdLn("private_thread.message.description"))
+				.setMaxLength(2000)
 				.setRequired(false)
 		),
 	execute: async (interaction: Djs.ChatInputCommandInteraction) => {
@@ -49,12 +54,12 @@ export const privateThread = {
 			t("private_thread.thread_name.name"),
 			true
 		);
-		const message =
-			interaction.options.getString(t("private_thread.message.name"), false) ?? undefined;
+		const message = interaction.options.getString(t("private_thread.message.name"));
 		//open a modal to enter the mentionnable roles
+		//the id is unique: a modal closed without being sent must not answer to the next one
 		const modal = new Djs.ModalBuilder()
 			.setTitle(lg("private_thread.modal.title"))
-			.setCustomId("private_thread")
+			.setCustomId(`private_thread:${interaction.id}`)
 			.addLabelComponents((label) =>
 				label
 					.setLabel(lg("private_thread.modal.label"))
@@ -67,65 +72,53 @@ export const privateThread = {
 			);
 		await interaction.showModal(modal);
 
-		const filter = (i: Djs.ModalSubmitInteraction) =>
-			i.customId === modal.data.custom_id && i.user.id === interaction.user.id;
+		const modalSubmit = await interaction
+			.awaitModalSubmit({
+				filter: (i) => i.customId === modal.data.custom_id,
+				time: MODAL_DURATION,
+			})
+			// The modal was closed: there is nothing to answer to
+			.catch(() => null);
+		if (!modalSubmit) return;
+		await modalSubmit.deferReply({ flags: Djs.MessageFlags.Ephemeral });
 
-		const modalSubmit = await interaction.awaitModalSubmit({ filter, time: 60000 });
-		if (!modalSubmit) {
-			await interaction.reply({
-				content: lg("private_thread.modal.no_response"),
-				flags: Djs.MessageFlags.Ephemeral,
-			});
-			return;
-		}
-		const mentions = modalSubmit.fields.getSelectedMentionables(
-			"private_thread_mentionable",
-			false
-		);
-
-		if (mentions) {
-			await modalSubmit.reply({
-				content: lg("private_thread.creating", { threadName }),
-				flags: Djs.MessageFlags.Ephemeral,
-			});
+		try {
+			const mentions = modalSubmit.fields.getSelectedMentionables(
+				"private_thread_mentionable",
+				false
+			);
 			const thread = await channel.threads.create({
 				name: threadName,
 				autoArchiveDuration: Djs.ThreadAutoArchiveDuration.OneHour,
 				type: Djs.ChannelType.PrivateThread,
 				invitable: true,
-				reason: lg("private_thread.audit", { user: interaction.user.globalName }),
+				reason: lg("private_thread.audit", { user: interaction.user.displayName }),
 			});
 
-			//collect all user with specifics roles
-			const usersToAdd: Set<string> = new Set();
-			// Add the interaction user first
-			usersToAdd.add(interaction.user.id);
-
+			const usersToAdd = new Set<string>([interaction.user.id]);
 			// Add all users from selected roles
-			if (mentions.roles.size > 0) {
+			if (mentions?.roles.size) {
 				// Fetch all guild members to ensure we have the complete list
 				await interaction.guild.members.fetch();
-
-				for (const [, role] of mentions.roles) {
-					if (!role || !(role instanceof Djs.Role)) continue;
-					for (const [, member] of role.members) {
-						usersToAdd.add(member.id);
-					}
+				for (const role of mentions.roles.values()) {
+					if (!(role instanceof Djs.Role)) continue;
+					for (const id of role.members.keys()) usersToAdd.add(id);
 				}
 			}
-
 			// Add all directly mentioned members
-			if (mentions.members.size > 0) {
-				for (const [, member] of mentions.members) {
-					if (!member || !(member instanceof Djs.GuildMember)) continue;
-					usersToAdd.add(member.id);
-				}
-			}
+			for (const id of mentions?.members.keys() ?? []) usersToAdd.add(id);
 
-			//add users to the thread in parallel using Promise.all
-			await Promise.all(
-				Array.from(usersToAdd).map((userId) => thread.members.add(userId))
+			await Promise.all(Array.from(usersToAdd, (userId) => thread.members.add(userId)));
+			// Sent last, to notify the members mentioned in it
+			if (message)
+				await thread.send({ content: message, allowedMentions: { parse: ["users"] } });
+			await modalSubmit.editReply(
+				lg("private_thread.creating", { thread: thread.toString() })
 			);
+		} catch (error) {
+			// The reply of the modal would stay pending
+			console.error(error);
+			await modalSubmit.editReply(`❌ ${lg("error.unknown")}`);
 		}
 	},
 };

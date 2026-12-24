@@ -313,8 +313,12 @@ export class Bot {
 		);
 	}
 
-	/** A button, or an item of a "…" menu */
+	/** A button, an item of a "…" menu, or an option whose value is an id */
 	async click(customId: string, message: APIMessage, member?: Member) {
+		const menu = flatten(message.components).find(({ options }) =>
+			options?.some(({ value }: Raw) => value === customId)
+		);
+		if (menu) return await this.select(menu.custom_id, message, [customId], member);
 		const button = findComponent(message, customId);
 		const isClickable =
 			button?.type === ComponentType.Button ||

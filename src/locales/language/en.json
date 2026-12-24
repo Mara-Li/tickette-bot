@@ -116,6 +116,7 @@
 			"add": "Add a question",
 			"answer": "Answer",
 			"edit": "Edit the question",
+			"empty": "No question yet",
 			"help": "Members can unfold them before opening a ticket. Click on one to edit it",
 			"open": "FAQ ({{number}})",
 			"question": "Question",
@@ -176,13 +177,16 @@
 				"help": "Shown on the edge of the message",
 				"label": "Color"
 			},
-			"content": "Text",
+			"content": {
+				"help": "Title, message, footer and channel",
+				"label": "Text"
+			},
 			"emoji": {
 				"help": "A standard emoji, or the name of an emoji of this server",
 				"label": "Emoji"
 			},
 			"error": {
-				"channel": "Choose the channel of the message, with the \"Text\" button.",
+				"channel": "Choose the channel of the message, in the \"Text\" part.",
 				"emoji": "This emoji was not found: use a standard one, or one of this server.",
 				"image": "This image can't be used: it must be an image under 10 MB.",
 				"refused": "Discord refused this change, it was not applied.",
@@ -196,8 +200,12 @@
 				"help": "In full width, under the message. Empty to keep the current one.",
 				"label": "Banner"
 			},
-			"look": "Look",
+			"look": {
+				"help": "Color, thumbnail and banner",
+				"label": "Look"
+			},
 			"open": "Look of the message",
+			"part": "What do you want to edit?",
 			"preview": "Preview",
 			"resend": "Send the message again",
 			"saved": "✅ [Message]({{- url}}) updated.",

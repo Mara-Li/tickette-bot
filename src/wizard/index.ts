@@ -67,8 +67,9 @@ import {
 	type Translation,
 } from "./ui";
 
-/** A button, or an item of a "…" menu */
-type WizardClick = Djs.ButtonInteraction | Djs.MenuActionItemInteraction;
+/** A button, or an item of a menu */
+type WizardClick = Djs.MessageComponentInteraction;
+type WizardComponent = Djs.ContainerBuilder | ReturnType<typeof panelView>[number];
 type WizardInteraction = WizardClick | Djs.ModalSubmitInteraction;
 
 const SESSION_DURATION = 60 * 60 * 1000;
@@ -93,9 +94,7 @@ export function isWizard(
 	interaction: Djs.BaseInteraction
 ): interaction is WizardInteraction {
 	return (
-		(interaction.isButton() ||
-			interaction.isMenuActionItem() ||
-			interaction.isModalSubmit()) &&
+		(interaction.isMessageComponent() || interaction.isModalSubmit()) &&
 		interaction.customId.startsWith("wizard:")
 	);
 }
@@ -167,7 +166,12 @@ export async function handleWizard(interaction: WizardInteraction) {
 async function handleClick(interaction: WizardClick, id: string, session: Session) {
 	const ul = ln(interaction.locale);
 	const { panel } = session;
-	const [, action, target, total] = interaction.customId.split(":");
+	const clicked = interaction.isStringSelectMenu()
+		? interaction.values[0]
+		: interaction.customId;
+	// The choice of the menu was only cleared
+	if (!clicked) return await display(interaction, view(ul, session));
+	const [, action, target, total] = clicked.split(":");
 	switch (`wizard:${action}`) {
 		case ID.view:
 			// Also goes back from the types and the questions to the message
@@ -497,7 +501,7 @@ async function createTicket(
 	return result;
 }
 
-function view(ul: Translation, session: Session) {
+function view(ul: Translation, session: Session): WizardComponent[] {
 	if (session.view === "types") return [typesView(ul, session)];
 	if (session.view === "faq") return [faqView(ul, session)];
 	if (session.view === "panel" || session.mode === "panel") return panelView(ul, session);
@@ -520,10 +524,7 @@ async function open(
 	if (id) keepSession(id, session);
 }
 
-async function display(
-	interaction: WizardInteraction,
-	components: Djs.ContainerBuilder[]
-) {
+async function display(interaction: WizardInteraction, components: WizardComponent[]) {
 	const options = {
 		components,
 		flags: Djs.MessageFlags.IsComponentsV2,

@@ -95,6 +95,14 @@ describe("Edit ticket, on a public message", () => {
 		expect(findComponent(wizard, "createTicket:preview:0")?.disabled).toBe(true);
 	});
 
+	test("clears the choice of the menu", async ({ bot }) => {
+		const wizard = await edit(bot, addTicketType(bot).panel);
+		expect((await bot.select("wizard:part", wizard, [])).hasModal).toBe(false);
+		expect((await bot.select("wizard:part", wizard, ["wizard:look"])).hasModal).toBe(
+			true
+		);
+	});
+
 	test("updates the message in place, and reads it back", async ({ bot }) => {
 		const { panel, id } = addTicketType(bot);
 		const wizard = await edit(bot, panel);
@@ -498,7 +506,7 @@ describe("several types of tickets", () => {
 		bot.discord.failNext("PATCH", /channels/);
 		await bot.click("wizard:save", wizard);
 		expect(bot.takeErrors()).toHaveLength(1);
-		expect(flatten(wizard.components)).toHaveLength(40);
+		expect(textOf(wizard)).toContain("❌");
 		await bot.click("wizard:save", wizard);
 		expect(customIds(panel)).toHaveLength(10);
 	});

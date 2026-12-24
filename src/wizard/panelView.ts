@@ -25,6 +25,7 @@ import {
 	addFeedback,
 	button,
 	channelLabel,
+	feedback,
 	ID,
 	type Session,
 	type Translation,
@@ -45,7 +46,7 @@ const MAX_ANSWER_PREVIEW = 300;
 export function contentModal(ul: Translation, panel: Panel) {
 	return new Djs.ModalBuilder()
 		.setCustomId(ID.content)
-		.setTitle(ul("wizard.panel.content"))
+		.setTitle(ul("wizard.panel.content.label"))
 		.addLabelComponents(
 			new Djs.LabelBuilder()
 				.setLabel(ul("wizard.name"))
@@ -97,7 +98,7 @@ export function lookModal(ul: Translation, panel: Panel) {
 	const size = panel.thumbnailSize ?? Djs.ThumbnailSize.LargeResponsive;
 	return new Djs.ModalBuilder()
 		.setCustomId(ID.look)
-		.setTitle(ul("wizard.panel.look"))
+		.setTitle(ul("wizard.panel.look.label"))
 		.addLabelComponents(
 			new Djs.LabelBuilder()
 				.setLabel(ul("wizard.panel.color.label"))
@@ -319,39 +320,17 @@ async function findEmoji(input: string, guild: Djs.Guild | null) {
 }
 
 /** A preview of the public message, and the buttons to edit it */
+/** The preview is the only frame, so that it can't be mistaken for the wizard */
 export function panelView(ul: Translation, session: Session) {
 	const { panel, mode } = session;
-	const controls = new Djs.ContainerBuilder();
-	addFeedback(controls, session);
-	controls.addTextDisplayComponents((text) =>
-		text.setContent(
-			`-# ${ul("wizard.panel.preview")}${panel.channel ? ` → <#${panel.channel}>` : ""}`
-		)
-	);
-	const edit =
-		new Djs.ActionRowBuilder<Djs.MessageActionRowComponentBuilder>().addComponents(
-			button(ID.content, ul("wizard.panel.content")),
-			button(ID.look, ul("wizard.panel.look")),
-			button(ID.types, ul("wizard.types.open", { number: panel.types.length })),
-			button(ID.faq, ul("wizard.faq.open", { number: panel.faq?.length ?? 0 }))
-		);
-	const removable = REMOVABLE.filter((key) => panel[key] !== undefined);
-	if (removable.length)
-		edit.addComponents(
-			new Djs.OverflowMenuBuilder().addGroups((group) =>
-				group.setLabel(ul("wizard.remove")).addComponents(
-					removable.map((key) =>
-						new Djs.MenuActionItemBuilder()
-							.setCustomId(`${ID.removeLook}:${key}`)
-							.setLabel(ul(`wizard.panel.${key}.label`))
-							.setEmoji({ name: "🗑️" })
-							.setStyle(Djs.MenuActionItemStyle.Danger)
-					)
-				)
-			)
-		);
-	// With the preview, the 40 components of a message can all be used: nothing can be added
-	controls.addActionRowComponents(edit);
+	const faq = panel.faq?.map(({ question, answer }) => ({
+		question,
+		answer: truncate(answer, MAX_ANSWER_PREVIEW),
+	}));
+	const left = MAX_PREVIEW - textLength({ title: "", types: [], faq });
+	const description = panel.description && truncate(panel.description, left);
+	const caption = `-# ${ul("wizard.panel.preview")}${panel.channel ? ` → <#${panel.channel}>` : ""}`;
+	const message = feedback(session);
 
 	const back = button(ID.view, ul("wizard.back"));
 	const actions = {
@@ -359,23 +338,79 @@ export function panelView(ul: Translation, session: Session) {
 		template: [button(ID.send, ul("wizard.send"), Djs.ButtonStyle.Success), back],
 		panel: [
 			button(ID.save, ul("wizard.save"), Djs.ButtonStyle.Success),
-			button(ID.cancel, ul("wizard.cancel"), Djs.ButtonStyle.Danger),
+			button(ID.cancel, ul("wizard.cancel")),
 		],
 	};
-	controls.addActionRowComponents<Djs.ButtonBuilder>((row) =>
-		row.addComponents(...actions[mode])
-	);
-
-	const faq = panel.faq?.map(({ question, answer }) => ({
-		question,
-		answer: truncate(answer, MAX_ANSWER_PREVIEW),
-	}));
-	const left = MAX_PREVIEW - textLength({ title: "", types: [], faq });
-	const description = panel.description && truncate(panel.description, left);
-	return [buildPanel({ ...panel, description, faq }, { preview: true }), controls];
+	const row = () => new Djs.ActionRowBuilder<Djs.MessageActionRowComponentBuilder>();
+	return [
+		new Djs.TextDisplayBuilder().setContent(caption),
+		buildPanel({ ...panel, description, faq }, { preview: true }),
+		...(message ? [message] : []),
+		row().addComponents(partsMenu(ul, panel)),
+		row().addComponents(...actions[mode], ...removeMenu(ul, panel)),
+	];
 }
 
-/** The types of tickets that can be opened from the public message */
+/** The values are the ids of the actions, as if they were buttons */
+function partsMenu(ul: Translation, { types, faq = [] }: Panel) {
+	const options = [
+		{
+			value: ID.content,
+			label: ul("wizard.panel.content.label"),
+			description: ul("wizard.panel.content.help"),
+			emoji: { name: "✏️" },
+		},
+		{
+			value: ID.look,
+			label: ul("wizard.panel.look.label"),
+			description: ul("wizard.panel.look.help"),
+			emoji: { name: "🎨" },
+		},
+		{
+			value: ID.types,
+			label: ul("wizard.types.open", { number: types.length }),
+			description: truncate(types.map(({ label }) => label).join(", "), 100) || undefined,
+			emoji: { name: "🎫" },
+		},
+		{
+			value: ID.faq,
+			label: ul("wizard.faq.open", { number: faq.length }),
+			description: truncate(
+				faq.map(({ question }) => question).join(" ") || ul("wizard.faq.empty"),
+				100
+			),
+			emoji: { name: "❓" },
+		},
+	];
+	return (
+		new Djs.StringSelectMenuBuilder()
+			.setCustomId(ID.part)
+			.setPlaceholder(ul("wizard.panel.part"))
+			// Closing a modal keeps the choice: it must be cleared to be selected again
+			.setMinValues(0)
+			.addOptions(options)
+	);
+}
+
+/** Empty if there is nothing to remove: Discord refuses an empty menu */
+function removeMenu(ul: Translation, panel: Panel) {
+	const removable = REMOVABLE.filter((key) => panel[key] !== undefined);
+	if (!removable.length) return [];
+	return [
+		new Djs.OverflowMenuBuilder().addGroups((group) =>
+			group.setLabel(ul("wizard.remove")).addComponents(
+				removable.map((key) =>
+					new Djs.MenuActionItemBuilder()
+						.setCustomId(`${ID.removeLook}:${key}`)
+						.setLabel(ul(`wizard.panel.${key}.label`))
+						.setEmoji({ name: "🗑️" })
+						.setStyle(Djs.MenuActionItemStyle.Danger)
+				)
+			)
+		),
+	];
+}
+
 export function typesView(ul: Translation, session: Session) {
 	const { types, menu } = session.panel;
 	const lines = [`## ${ul("wizard.types.title")}`, `-# ${ul("wizard.types.help")}`];

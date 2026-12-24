@@ -166,9 +166,9 @@ If the public message was deleted, **"Send the message again"** creates a new on
 
 ### On the public message
 
-The public message is the one with the button to create a ticket. A preview is updated after each change, and nothing is applied before you click on "Save".
+The public message is the one with the button to create a ticket. Choose what to edit in the menu. A preview is updated after each change, and nothing is applied before you click on "Save".
 
-| Button | Options                                                                              |
+| Part   | Options                                                                              |
 |--------|--------------------------------------------------------------------------------------|
 | Text   | Title, message (max 3500 characters), footer, and channel                            |
 | Look   | Color, thumbnail and its size, and banner. The images are uploaded from the form (max 10 MB) |

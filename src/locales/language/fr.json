@@ -116,6 +116,7 @@
 			"add": "Ajouter une question",
 			"answer": "Réponse",
 			"edit": "Modifier la question",
+			"empty": "Aucune question pour l'instant",
 			"help": "Les membres peuvent les déplier avant d'ouvrir un ticket. Cliquez sur l'une d'elles pour la modifier",
 			"open": "FAQ ({{number}})",
 			"question": "Question",
@@ -176,13 +177,16 @@
 				"help": "Affichée sur le bord du message",
 				"label": "Couleur"
 			},
-			"content": "Texte",
+			"content": {
+				"help": "Titre, message, pied de page et salon",
+				"label": "Texte"
+			},
 			"emoji": {
 				"help": "Un emoji standard, ou le nom d'un emoji de ce serveur",
 				"label": "Emoji"
 			},
 			"error": {
-				"channel": "Choisissez le salon du message, avec le bouton « Texte ».",
+				"channel": "Choisissez le salon du message, dans la partie « Texte ».",
 				"emoji": "Cet emoji n'a pas été trouvé : utilisez un emoji standard, ou un emoji de ce serveur.",
 				"image": "Cette image ne peut pas être utilisée : il faut une image de moins de 10 Mo.",
 				"refused": "Discord a refusé cette modification, elle n'a pas été appliquée.",
@@ -196,8 +200,12 @@
 				"help": "En pleine largeur, sous le message. Vide pour garder l'actuelle.",
 				"label": "Bannière"
 			},
-			"look": "Apparence",
+			"look": {
+				"help": "Couleur, miniature et bannière",
+				"label": "Apparence"
+			},
 			"open": "Apparence du message",
+			"part": "Que voulez-vous modifier ?",
 			"preview": "Aperçu",
 			"resend": "Renvoyer le message",
 			"saved": "✅ [Message]({{- url}}) modifié.",

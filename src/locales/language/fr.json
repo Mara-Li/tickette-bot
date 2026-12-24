@@ -117,10 +117,9 @@
 			"answer": "Réponse",
 			"edit": "Modifier la question",
 			"empty": "Aucune question pour l'instant",
-			"help": "Les membres peuvent les déplier avant d'ouvrir un ticket. Cliquez sur l'une d'elles pour la modifier",
 			"open": "FAQ ({{number}})",
 			"question": "Question",
-			"title": "Questions fréquentes",
+			"select": "Quelle question voulez-vous modifier ?",
 			"tooLong": "Avec les questions, le message est trop long : {{length}} caractères, pour {{max}} au maximum."
 		},
 		"field": {
@@ -259,7 +258,6 @@
 				"tooMany": "Ce message a trop de types de tickets.",
 				"used": "Ce type de ticket est déjà dans le message."
 			},
-			"help": "Cliquez sur un type pour le modifier, ou sur 🗑️ pour le retirer (son template est conservé)",
 			"label": "Texte du bouton",
 			"link": {
 				"help": "Lien du message avec le fichier ticket.json, s'il n'est pas dans la liste",
@@ -267,8 +265,9 @@
 			},
 			"open": "Types de tickets ({{number}})",
 			"placeholder": "Choisissez un type de ticket",
-			"template": "Templates épinglés",
-			"title": "Types de tickets"
+			"remove": "Retirer du message",
+			"select": "Quel type voulez-vous modifier ?",
+			"template": "Templates épinglés"
 		},
 		"unknownVariables": "Aucun champ pour : {{- variables}}"
 	}

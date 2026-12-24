@@ -182,7 +182,7 @@ The **"…"** menu removes the color, the thumbnail or the banner.
 1. Create each type with `/new`
 2. Edit one of the public messages, then open **"Types of tickets"**
 3. **Add a type**: choose a pinned template, or paste the link of the message with its `ticket.json` file
-4. Click on a type to edit it, or on 🗑️ to remove it from the message
+4. Choose a type in the menu to edit it, or remove it from the message with the **"…"** menu
 5. Choose to display them as **buttons**, or as a **menu** with a description for each type
 
 A message can have up to 10 types. Removing one from the message keeps its template. You can then delete the public messages you no longer need.

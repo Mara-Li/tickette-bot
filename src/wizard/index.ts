@@ -502,8 +502,8 @@ async function createTicket(
 }
 
 function view(ul: Translation, session: Session): WizardComponent[] {
-	if (session.view === "types") return [typesView(ul, session)];
-	if (session.view === "faq") return [faqView(ul, session)];
+	if (session.view === "types") return typesView(ul, session);
+	if (session.view === "faq") return faqView(ul, session);
 	if (session.view === "panel" || session.mode === "panel") return panelView(ul, session);
 	const { view, field = -1, ticket } = session;
 	if (view === "field" && ticket.fields[field]) return [fieldView(ul, session, field)];

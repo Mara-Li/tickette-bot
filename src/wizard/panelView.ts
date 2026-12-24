@@ -3,7 +3,6 @@ import * as Djs from "discord.js";
 import { MAX_CHOICES } from "../interface";
 import {
 	BUTTON_STYLES,
-	buildPanel,
 	defaultType,
 	MAX_TEXT,
 	MAX_TYPES,
@@ -11,7 +10,6 @@ import {
 	type PanelButtonStyle,
 	type PanelType,
 	THUMBNAIL_SIZES,
-	textLength,
 	toEmoji,
 } from "../tickets/panel";
 import {
@@ -21,11 +19,10 @@ import {
 	parseRef,
 	templateName,
 } from "../tickets/template";
+import { backButton, messageView } from "./messageView";
 import {
-	addFeedback,
 	button,
 	channelLabel,
-	feedback,
 	ID,
 	type Session,
 	type Translation,
@@ -39,9 +36,8 @@ const IMAGES = ["thumbnail", "image"] as const;
 /** What is removed from the "…" menu: a modal can't contain a button */
 const REMOVABLE = ["color", ...IMAGES] as const;
 const MAX_TYPE_LABEL = 80;
-/** Leaves room for the texts of the wizard in the 4000 characters of the message */
-const MAX_PREVIEW = 2500;
-const MAX_ANSWER_PREVIEW = 300;
+/** A button can only have an emoji, but not an option */
+const DEFAULT_LABEL = "Ticket";
 
 export function contentModal(ul: Translation, panel: Panel) {
 	return new Djs.ModalBuilder()
@@ -320,19 +316,10 @@ async function findEmoji(input: string, guild: Djs.Guild | null) {
 }
 
 /** A preview of the public message, and the buttons to edit it */
-/** The preview is the only frame, so that it can't be mistaken for the wizard */
 export function panelView(ul: Translation, session: Session) {
 	const { panel, mode } = session;
-	const faq = panel.faq?.map(({ question, answer }) => ({
-		question,
-		answer: truncate(answer, MAX_ANSWER_PREVIEW),
-	}));
-	const left = MAX_PREVIEW - textLength({ title: "", types: [], faq });
-	const description = panel.description && truncate(panel.description, left);
-	const caption = `-# ${ul("wizard.panel.preview")}${panel.channel ? ` → <#${panel.channel}>` : ""}`;
-	const message = feedback(session);
-
-	const back = button(ID.view, ul("wizard.back"));
+	const { types, faq = [] } = panel;
+	const back = backButton(ul);
 	const actions = {
 		create: [button(ID.save, ul("wizard.create"), Djs.ButtonStyle.Success), back],
 		template: [button(ID.send, ul("wizard.send"), Djs.ButtonStyle.Success), back],
@@ -341,108 +328,71 @@ export function panelView(ul: Translation, session: Session) {
 			button(ID.cancel, ul("wizard.cancel")),
 		],
 	};
-	const row = () => new Djs.ActionRowBuilder<Djs.MessageActionRowComponentBuilder>();
-	return [
-		new Djs.TextDisplayBuilder().setContent(caption),
-		buildPanel({ ...panel, description, faq }, { preview: true }),
-		...(message ? [message] : []),
-		row().addComponents(partsMenu(ul, panel)),
-		row().addComponents(...actions[mode], ...removeMenu(ul, panel)),
-	];
-}
-
-/** The values are the ids of the actions, as if they were buttons */
-function partsMenu(ul: Translation, { types, faq = [] }: Panel) {
-	const options = [
-		{
-			value: ID.content,
-			label: ul("wizard.panel.content.label"),
-			description: ul("wizard.panel.content.help"),
-			emoji: { name: "✏️" },
-		},
-		{
-			value: ID.look,
-			label: ul("wizard.panel.look.label"),
-			description: ul("wizard.panel.look.help"),
-			emoji: { name: "🎨" },
-		},
-		{
-			value: ID.types,
-			label: ul("wizard.types.open", { number: types.length }),
-			description: truncate(types.map(({ label }) => label).join(", "), 100) || undefined,
-			emoji: { name: "🎫" },
-		},
-		{
-			value: ID.faq,
-			label: ul("wizard.faq.open", { number: faq.length }),
-			description: truncate(
-				faq.map(({ question }) => question).join(" ") || ul("wizard.faq.empty"),
-				100
-			),
-			emoji: { name: "❓" },
-		},
-	];
-	return (
-		new Djs.StringSelectMenuBuilder()
-			.setCustomId(ID.part)
-			.setPlaceholder(ul("wizard.panel.part"))
-			// Closing a modal keeps the choice: it must be cleared to be selected again
-			.setMinValues(0)
-			.addOptions(options)
-	);
-}
-
-/** Empty if there is nothing to remove: Discord refuses an empty menu */
-function removeMenu(ul: Translation, panel: Panel) {
-	const removable = REMOVABLE.filter((key) => panel[key] !== undefined);
-	if (!removable.length) return [];
-	return [
-		new Djs.OverflowMenuBuilder().addGroups((group) =>
-			group.setLabel(ul("wizard.remove")).addComponents(
-				removable.map((key) =>
-					new Djs.MenuActionItemBuilder()
-						.setCustomId(`${ID.removeLook}:${key}`)
-						.setLabel(ul(`wizard.panel.${key}.label`))
-						.setEmoji({ name: "🗑️" })
-						.setStyle(Djs.MenuActionItemStyle.Danger)
-				)
-			)
-		),
-	];
+	return messageView(ul, session, {
+		name: "message",
+		placeholder: ul("wizard.panel.part"),
+		options: [
+			{
+				value: ID.content,
+				label: ul("wizard.panel.content.label"),
+				description: ul("wizard.panel.content.help"),
+				emoji: { name: "✏️" },
+			},
+			{
+				value: ID.look,
+				label: ul("wizard.panel.look.label"),
+				description: ul("wizard.panel.look.help"),
+				emoji: { name: "🎨" },
+			},
+			{
+				value: ID.types,
+				label: ul("wizard.types.open", { number: types.length }),
+				description: types.map(({ label }) => label).join(", "),
+				emoji: { name: "🎫" },
+			},
+			{
+				value: ID.faq,
+				label: ul("wizard.faq.open", { number: faq.length }),
+				description:
+					faq.map(({ question }) => question).join(" ") || ul("wizard.faq.empty"),
+				emoji: { name: "❓" },
+			},
+		],
+		buttons: actions[mode],
+		removable: REMOVABLE.filter((key) => panel[key] !== undefined).map((key) => ({
+			id: `${ID.removeLook}:${key}`,
+			label: ul(`wizard.panel.${key}.label`),
+		})),
+		removeLabel: ul("wizard.remove"),
+	});
 }
 
 export function typesView(ul: Translation, session: Session) {
-	const { types, menu } = session.panel;
-	const lines = [`## ${ul("wizard.types.title")}`, `-# ${ul("wizard.types.help")}`];
-	// The preview of a menu can't be opened to read them
-	if (menu)
-		for (const { label, description } of types)
-			if (description) lines.push(`- **${label}** : ${description}`);
-	const container = new Djs.ContainerBuilder().addTextDisplayComponents((text) =>
-		text.setContent(lines.join("\n"))
-	);
-	// Two buttons in a row are 3 components: with some text, 10 types would exceed the limit
-	types.forEach((type, index) => {
-		const edit = button(`${ID.type}:${index}`, type.label, type.style);
-		if (type.emoji) edit.setEmoji(toEmoji(type.emoji));
-		const remove = new Djs.ButtonBuilder()
-			// Not the index: a double click would also remove the next type
-			.setCustomId(`${ID.removeType}:${type.ref?.messageId ?? "new"}`)
-			.setEmoji("🗑️")
-			.setStyle(Djs.ButtonStyle.Secondary)
-			.setDisabled(!canRemove(session.panel, type));
-		container.addActionRowComponents<Djs.ButtonBuilder>((row) =>
-			row.addComponents(edit, remove)
-		);
-	});
-	addFeedback(container, session);
-	return container.addActionRowComponents<Djs.ButtonBuilder>((row) =>
-		row.addComponents(
+	const { panel } = session;
+	const { types, menu } = panel;
+	return messageView(ul, session, {
+		name: "types",
+		placeholder: ul("wizard.types.select"),
+		options: types.map(({ label, description, style, emoji }, index) => ({
+			value: `${ID.type}:${index}`,
+			label: label || DEFAULT_LABEL,
+			description: menu ? description : ul(`wizard.panel.style.${style}`),
+			emoji: emoji ? toEmoji(emoji) : undefined,
+		})),
+		buttons: [
 			button(ID.addType, ul("wizard.types.add"), Djs.ButtonStyle.Primary).setDisabled(
 				types.length >= MAX_TYPES
 			),
 			button(ID.menu, ul(menu ? "wizard.types.asMenu" : "wizard.types.asButtons")),
-			button(ID.view, ul("wizard.back"))
-		)
-	);
+			backButton(ul),
+		],
+		removable: types
+			.filter((type) => canRemove(panel, type))
+			.map(({ label, ref }) => ({
+				// Not the index: a double click would also remove the next type
+				id: `${ID.removeType}:${ref?.messageId}`,
+				label: label || DEFAULT_LABEL,
+			})),
+		removeLabel: ul("wizard.types.remove"),
+	});
 }

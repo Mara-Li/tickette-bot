@@ -117,10 +117,9 @@
 			"answer": "Answer",
 			"edit": "Edit the question",
 			"empty": "No question yet",
-			"help": "Members can unfold them before opening a ticket. Click on one to edit it",
 			"open": "FAQ ({{number}})",
 			"question": "Question",
-			"title": "Frequently asked questions",
+			"select": "Which question do you want to edit?",
 			"tooLong": "With the questions, the message is too long: {{length}} characters, for a maximum of {{max}}."
 		},
 		"field": {
@@ -259,7 +258,6 @@
 				"tooMany": "This message has too many types of tickets.",
 				"used": "This type of ticket is already in the message."
 			},
-			"help": "Click on a type to edit it, or on 🗑️ to remove it (its template is kept)",
 			"label": "Text of the button",
 			"link": {
 				"help": "Link of the message with the ticket.json file, if it is not in the list",
@@ -267,8 +265,9 @@
 			},
 			"open": "Types of tickets ({{number}})",
 			"placeholder": "Choose a type of ticket",
-			"template": "Pinned templates",
-			"title": "Types of tickets"
+			"remove": "Remove from the message",
+			"select": "Which type do you want to edit?",
+			"template": "Pinned templates"
 		},
 		"unknownVariables": "No field for: {{- variables}}"
 	}

@@ -2,10 +2,11 @@
 	"name": "tickette",
 	"version": "2.0.0",
 	"description": "",
-	"main": "dist/index.js",
+	"type": "module",
+	"main": "dist/src/index.js",
 	"repository": "",
 	"scripts": {
-		"build": "tsc",
+		"build": "tsc && tsc-alias",
 		"prestart": "bun run build",
 		"start": "pm2 start dist/src/index.js --name tickette --log-date-format=\"YYYY-MM-DD HH:mm Z\"",
 		"stop": "pm2 stop tickette",
@@ -28,6 +29,7 @@
 		"commit-and-tag-version": "^13.6.2",
 		"discord.js": "^14.29.0",
 		"i18next": "^27.2.16",
+		"tsc-alias": "^1.9.12",
 		"tslib": "^2.9.1",
 		"typescript": "^7.1.2"
 	},

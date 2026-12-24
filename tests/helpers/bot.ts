@@ -313,13 +313,17 @@ export class Bot {
 		);
 	}
 
+	/** A button, or an item of a "…" menu */
 	async click(customId: string, message: APIMessage, member?: Member) {
 		const button = findComponent(message, customId);
-		if (button?.type !== ComponentType.Button || button.disabled)
+		const isClickable =
+			button?.type === ComponentType.Button ||
+			button?.type === ComponentType.MenuActionItem;
+		if (!isClickable || button.disabled)
 			throw new Error(`No button ${customId} in: ${customIds(message).join(", ")}`);
 		return await this.interact(
 			InteractionType.MessageComponent,
-			{ custom_id: customId, component_type: ComponentType.Button },
+			{ custom_id: customId, component_type: button.type },
 			{ message, member }
 		);
 	}

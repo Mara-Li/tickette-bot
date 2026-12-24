@@ -115,11 +115,9 @@
 		"faq": {
 			"add": "Add a question",
 			"answer": "Answer",
-			"count_one": "{{count}} question",
-			"count_other": "{{count}} questions",
 			"edit": "Edit the question",
 			"help": "Members can unfold them before opening a ticket. Click on one to edit it",
-			"label": "FAQ",
+			"open": "FAQ ({{number}})",
 			"question": "Question",
 			"title": "Frequently asked questions",
 			"tooLong": "With the questions, the message is too long: {{length}} characters, for a maximum of {{max}}."
@@ -184,7 +182,7 @@
 				"label": "Emoji"
 			},
 			"error": {
-				"channel": "Choose the channel of the message, in the \"Text\" part.",
+				"channel": "Choose the channel of the message, with the \"Text\" button.",
 				"emoji": "This emoji was not found: use a standard one, or one of this server.",
 				"image": "This image can't be used: it must be an image under 10 MB.",
 				"refused": "Discord refused this change, it was not applied.",
@@ -199,9 +197,7 @@
 				"label": "Banner"
 			},
 			"look": "Look",
-			"lookEmpty": "No color, no image",
 			"open": "Look of the message",
-			"partial": "{{shown}} types out of {{total}} displayed",
 			"preview": "Preview",
 			"resend": "Send the message again",
 			"saved": "✅ [Message]({{- url}}) updated.",
@@ -261,6 +257,7 @@
 				"help": "Link of the message with the ticket.json file, if it is not in the list",
 				"label": "Link of the template"
 			},
+			"open": "Types of tickets ({{number}})",
 			"placeholder": "Choose a type of ticket",
 			"template": "Pinned templates",
 			"title": "Types of tickets"

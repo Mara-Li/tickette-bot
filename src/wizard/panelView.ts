@@ -35,20 +35,12 @@ import {
 /** Upload limit of the bots */
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const IMAGES = ["thumbnail", "image"] as const;
-/** What has its own button to be removed: a modal can't contain a button */
+/** What is removed from the "…" menu: a modal can't contain a button */
 const REMOVABLE = ["color", ...IMAGES] as const;
 const MAX_TYPE_LABEL = 80;
 /** Leaves room for the texts of the wizard in the 4000 characters of the message */
-const MAX_PREVIEW = 2300;
+const MAX_PREVIEW = 2500;
 const MAX_ANSWER_PREVIEW = 300;
-const MAX_SUMMARY = 80;
-
-/** Limit of Discord for a message: the preview takes what the wizard doesn't use */
-const MAX_COMPONENTS = 40;
-/** Feedback, caption, 4 sections, separator and 2 buttons */
-const PANEL_CONTROLS = 19;
-/** Feedback, title, 3 sections and 2 buttons */
-const LOOK_CONTROLS = 15;
 
 export function contentModal(ul: Translation, panel: Panel) {
 	return new Djs.ModalBuilder()
@@ -104,7 +96,7 @@ export function lookModal(ul: Translation, panel: Panel) {
 			);
 	const size = panel.thumbnailSize ?? Djs.ThumbnailSize.LargeResponsive;
 	return new Djs.ModalBuilder()
-		.setCustomId(ID.editLook)
+		.setCustomId(ID.look)
 		.setTitle(ul("wizard.panel.look"))
 		.addLabelComponents(
 			new Djs.LabelBuilder()
@@ -232,7 +224,7 @@ function isUsed({ types }: Panel, messageId: string) {
 /** Propose the templates pinned in the channels of the known ones, or any other by its link */
 export async function addTypeModal(
 	ul: Translation,
-	{ guild, member }: Djs.ButtonInteraction<"cached">,
+	{ guild, member }: Djs.MessageComponentInteraction<"cached">,
 	panel: Panel,
 	channelIds: (string | undefined)[]
 ) {
@@ -327,74 +319,39 @@ async function findEmoji(input: string, guild: Djs.Guild | null) {
 }
 
 /** A preview of the public message, and the buttons to edit it */
-/** Components of a message, including the ones inside others */
-function countComponents(value: unknown): number {
-	if (typeof value !== "object" || !value) return 0;
-	return Object.values(value).reduce<number>(
-		(total, child) => total + countComponents(child),
-		"type" in value ? 1 : 0
-	);
-}
-
-/** The message as it will be sent, with its caption. It can't use more components than the max */
-function preview(ul: Translation, panel: Panel, max: number) {
-	const faq = panel.faq?.map(({ question, answer }) => ({
-		question,
-		answer: truncate(answer, MAX_ANSWER_PREVIEW),
-	}));
-	const left = MAX_PREVIEW - textLength({ title: "", types: [], faq });
-	const description = panel.description && truncate(panel.description, left);
-	const build = (types: PanelType[]) =>
-		buildPanel({ ...panel, description, faq, types }, { preview: true });
-
-	let shown = panel.types.length;
-	while (shown > 1 && countComponents(build(panel.types.slice(0, shown)).toJSON()) > max)
-		shown--;
-
-	const caption = [ul("wizard.panel.preview")];
-	if (panel.channel) caption.push(`→ <#${panel.channel}>`);
-	if (shown < panel.types.length)
-		caption.push(`· ${ul("wizard.panel.partial", { shown, total: panel.types.length })}`);
-	return {
-		message: build(panel.types.slice(0, shown)),
-		caption: `-# ${caption.join(" ")}`,
-	};
-}
-
-function lookSummary(ul: Translation, panel: Panel) {
-	const labels = REMOVABLE.filter((key) => panel[key] !== undefined).map((key) =>
-		ul(`wizard.panel.${key}.label`)
-	);
-	return labels.join(" · ") || ul("wizard.panel.lookEmpty");
-}
-
 export function panelView(ul: Translation, session: Session) {
 	const { panel, mode } = session;
-	const { message, caption } = preview(ul, panel, MAX_COMPONENTS - PANEL_CONTROLS);
 	const controls = new Djs.ContainerBuilder();
 	addFeedback(controls, session);
-	controls.addTextDisplayComponents((text) => text.setContent(caption));
-
-	const types = panel.types.map(({ label }) => label).join(", ");
-	const parts = [
-		[ID.content, ul("wizard.panel.content"), panel.title],
-		[ID.look, ul("wizard.panel.look"), lookSummary(ul, panel)],
-		[ID.types, ul("wizard.types.title"), types],
-		[
-			ID.faq,
-			ul("wizard.faq.label"),
-			ul("wizard.faq.count", { count: panel.faq?.length ?? 0 }),
-		],
-	];
-	for (const [id, name, summary] of parts)
-		controls.addSectionComponents((section) =>
-			section
-				.addTextDisplayComponents((text) =>
-					text.setContent(`**${name}**\n-# ${truncate(summary, MAX_SUMMARY)}`)
-				)
-				.setButtonAccessory(button(id, ul("wizard.edit")))
+	controls.addTextDisplayComponents((text) =>
+		text.setContent(
+			`-# ${ul("wizard.panel.preview")}${panel.channel ? ` → <#${panel.channel}>` : ""}`
+		)
+	);
+	const edit =
+		new Djs.ActionRowBuilder<Djs.MessageActionRowComponentBuilder>().addComponents(
+			button(ID.content, ul("wizard.panel.content")),
+			button(ID.look, ul("wizard.panel.look")),
+			button(ID.types, ul("wizard.types.open", { number: panel.types.length })),
+			button(ID.faq, ul("wizard.faq.open", { number: panel.faq?.length ?? 0 }))
 		);
-	controls.addSeparatorComponents((separator) => separator);
+	const removable = REMOVABLE.filter((key) => panel[key] !== undefined);
+	if (removable.length)
+		edit.addComponents(
+			new Djs.OverflowMenuBuilder().addGroups((group) =>
+				group.setLabel(ul("wizard.remove")).addComponents(
+					removable.map((key) =>
+						new Djs.MenuActionItemBuilder()
+							.setCustomId(`${ID.removeLook}:${key}`)
+							.setLabel(ul(`wizard.panel.${key}.label`))
+							.setEmoji({ name: "🗑️" })
+							.setStyle(Djs.MenuActionItemStyle.Danger)
+					)
+				)
+			)
+		);
+	// With the preview, the 40 components of a message can all be used: nothing can be added
+	controls.addActionRowComponents(edit);
 
 	const back = button(ID.view, ul("wizard.back"));
 	const actions = {
@@ -408,51 +365,17 @@ export function panelView(ul: Translation, session: Session) {
 	controls.addActionRowComponents<Djs.ButtonBuilder>((row) =>
 		row.addComponents(...actions[mode])
 	);
-	return [message, controls];
+
+	const faq = panel.faq?.map(({ question, answer }) => ({
+		question,
+		answer: truncate(answer, MAX_ANSWER_PREVIEW),
+	}));
+	const left = MAX_PREVIEW - textLength({ title: "", types: [], faq });
+	const description = panel.description && truncate(panel.description, left);
+	return [buildPanel({ ...panel, description, faq }, { preview: true }), controls];
 }
 
-/** The color and the images, each one with a button to remove it */
-export function lookView(ul: Translation, session: Session) {
-	const { panel } = session;
-	const { message, caption } = preview(ul, panel, MAX_COMPONENTS - LOOK_CONTROLS);
-	const size =
-		THUMBNAIL_SIZES.find((value) => value === panel.thumbnailSize) ?? THUMBNAIL_SIZES[0];
-	const values = {
-		color: () => Djs.inlineCode(`#${panel.color?.toString(16).padStart(6, "0")}`),
-		thumbnail: () => ul(`wizard.panel.thumbnailSize.${size}`),
-		image: () => "",
-	};
-	const removable = REMOVABLE.filter((key) => panel[key] !== undefined);
-	const lines = [caption, `### ${ul("wizard.panel.look")}`];
-	if (!removable.length) lines.push(ul("wizard.panel.lookEmpty"));
-
-	const controls = new Djs.ContainerBuilder();
-	addFeedback(controls, session);
-	controls.addTextDisplayComponents((text) => text.setContent(lines.join("\n")));
-	for (const key of removable) {
-		const content = [`**${ul(`wizard.panel.${key}.label`)}**`, values[key]()];
-		controls.addSectionComponents((section) =>
-			section
-				.addTextDisplayComponents((text) =>
-					text.setContent(content.filter(Boolean).join(" : "))
-				)
-				.setButtonAccessory(
-					new Djs.ButtonBuilder()
-						.setCustomId(`${ID.removeLook}:${key}`)
-						.setEmoji("🗑️")
-						.setStyle(Djs.ButtonStyle.Secondary)
-				)
-		);
-	}
-	controls.addActionRowComponents<Djs.ButtonBuilder>((row) =>
-		row.addComponents(
-			button(ID.editLook, ul("wizard.edit"), Djs.ButtonStyle.Primary),
-			button(ID.view, ul("wizard.back"))
-		)
-	);
-	return [message, controls];
-}
-
+/** The types of tickets that can be opened from the public message */
 export function typesView(ul: Translation, session: Session) {
 	const { types, menu } = session.panel;
 	const lines = [`## ${ul("wizard.types.title")}`, `-# ${ul("wizard.types.help")}`];

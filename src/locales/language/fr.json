@@ -115,9 +115,11 @@
 		"faq": {
 			"add": "Ajouter une question",
 			"answer": "Réponse",
+			"count_one": "{{count}} question",
+			"count_other": "{{count}} questions",
 			"edit": "Modifier la question",
 			"help": "Les membres peuvent les déplier avant d'ouvrir un ticket. Cliquez sur l'une d'elles pour la modifier",
-			"open": "FAQ ({{number}})",
+			"label": "FAQ",
 			"question": "Question",
 			"title": "Questions fréquentes",
 			"tooLong": "Avec les questions, le message est trop long : {{length}} caractères, pour {{max}} au maximum."
@@ -182,7 +184,7 @@
 				"label": "Emoji"
 			},
 			"error": {
-				"channel": "Choisissez le salon du message, avec le bouton « Texte ».",
+				"channel": "Choisissez le salon du message, dans la partie « Texte ».",
 				"emoji": "Cet emoji n'a pas été trouvé : utilisez un emoji standard, ou un emoji de ce serveur.",
 				"image": "Cette image ne peut pas être utilisée : il faut une image de moins de 10 Mo.",
 				"refused": "Discord a refusé cette modification, elle n'a pas été appliquée.",
@@ -197,7 +199,9 @@
 				"label": "Bannière"
 			},
 			"look": "Apparence",
+			"lookEmpty": "Ni couleur, ni image",
 			"open": "Apparence du message",
+			"partial": "{{shown}} types affichés sur {{total}}",
 			"preview": "Aperçu",
 			"resend": "Renvoyer le message",
 			"saved": "✅ [Message]({{- url}}) modifié.",
@@ -257,7 +261,6 @@
 				"help": "Lien du message avec le fichier ticket.json, s'il n'est pas dans la liste",
 				"label": "Lien du template"
 			},
-			"open": "Types de tickets ({{number}})",
 			"placeholder": "Choisissez un type de ticket",
 			"template": "Templates épinglés",
 			"title": "Types de tickets"

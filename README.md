@@ -166,7 +166,7 @@ If the public message was deleted, **"Send the message again"** creates a new on
 
 ### On the public message
 
-The public message is the one with the button to create a ticket. A preview is updated after each change, and nothing is applied before you click on "Save".
+The public message is the one with the button to create a ticket. Each part of the message has its own "Edit" button. A preview is updated after each change, and nothing is applied before you click on "Save".
 
 | Button | Options                                                                              |
 |--------|--------------------------------------------------------------------------------------|
@@ -175,7 +175,7 @@ The public message is the one with the button to create a ticket. A preview is u
 | Types of tickets | Text, emoji (standard, or the name of an emoji of the server) and color of each button. See below |
 | FAQ    | Up to 5 questions, which the members can unfold to read the answers before opening a ticket. The whole message can't exceed 4000 characters |
 
-The 🗑️ buttons remove the color, the thumbnail or the banner.
+In **Look**, the 🗑️ buttons remove the color, the thumbnail or the banner.
 
 #### Several types of tickets on the same message
 

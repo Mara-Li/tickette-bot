@@ -34,6 +34,7 @@ import {
 	addTypeModal,
 	contentModal,
 	lookModal,
+	lookView,
 	panelView,
 	readAddedType,
 	readContent,
@@ -170,7 +171,7 @@ async function handleButton(
 	const [, action, target, total] = interaction.customId.split(":");
 	switch (`wizard:${action}`) {
 		case ID.view:
-			// Also goes back from the types and the questions to the message
+			// Also goes back from the parts of the message to the message
 			session.view = session.view === "panel" ? "ticket" : "panel";
 			break;
 		case ID.types:
@@ -205,6 +206,9 @@ async function handleButton(
 		case ID.content:
 			return await interaction.showModal(contentModal(ul, panel));
 		case ID.look:
+			session.view = "look";
+			break;
+		case ID.editLook:
 			return await interaction.showModal(lookModal(ul, panel));
 		case ID.removeLook:
 			removeLook(panel, target);
@@ -284,7 +288,7 @@ async function handleModal(interaction: Djs.ModalSubmitInteraction, session: Ses
 		case ID.content:
 			readContent(interaction, session.panel);
 			break;
-		case ID.look:
+		case ID.editLook:
 			session.error = readLook(interaction, session.panel, ul);
 			break;
 		case ID.type:
@@ -501,6 +505,7 @@ async function createTicket(
 }
 
 function view(ul: Translation, session: Session) {
+	if (session.view === "look") return lookView(ul, session);
 	if (session.view === "types") return [typesView(ul, session)];
 	if (session.view === "faq") return [faqView(ul, session)];
 	if (session.view === "panel" || session.mode === "panel") return panelView(ul, session);

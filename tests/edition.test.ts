@@ -35,6 +35,19 @@ async function edit(bot: Bot, message: APIMessage) {
 	return (await bot.edit(message)).message;
 }
 
+/** From the message, and back */
+async function editLook(
+	bot: Bot,
+	wizard: APIMessage,
+	look: Parameters<Bot["fillFrom"]>[2]
+) {
+	await bot.click("wizard:look", wizard);
+	await bot.fillFrom("wizard:editLook", wizard, look);
+	const error = textOf(wizard);
+	await bot.click("wizard:view", wizard);
+	return error;
+}
+
 describe("Edit ticket, on a template", () => {
 	test("updates the template", async ({ bot }) => {
 		const template = addTemplate(bot.discord, "Bug", {
@@ -103,7 +116,7 @@ describe("Edit ticket, on a public message", () => {
 			description: "**Texte**",
 			footer: "Pied",
 		});
-		await bot.fillFrom("wizard:look", wizard, {
+		await editLook(bot, wizard, {
 			color: 0xff5733,
 			thumbnail: [bot.discord.addFile("a.png")],
 			thumbnailSize: "4",
@@ -131,7 +144,8 @@ describe("Edit ticket, on a public message", () => {
 
 		const again = await edit(bot, panel);
 		expect(textOf(again)).toContain("## Titre\n**Texte**\n-# Pied");
-		const { modal } = await bot.click("wizard:look", again);
+		await bot.click("wizard:look", again);
+		const { modal } = await bot.click("wizard:editLook", again);
 		const inputs = flatten(modal.data);
 		const input = (key: string) => inputs.find(({ custom_id: id }) => id === key);
 		expect(input("color")?.default).toBe(0xff5733);
@@ -144,15 +158,20 @@ describe("Edit ticket, on a public message", () => {
 	test("moves the message, and removes its images", async ({ bot }) => {
 		const { panel, id } = addTicketType(bot);
 		const wizard = await edit(bot, panel);
-		await bot.fillFrom("wizard:look", wizard, {
+		await editLook(bot, wizard, {
 			color: 0,
 			image: [bot.discord.addFile("b.png")],
 		});
+		expect(textOf(wizard)).toContain("**Apparence**\n-# Couleur · Bannière");
+		await bot.click("wizard:look", wizard);
+		expect(textOf(wizard)).toContain("**Couleur** : `#000000`");
 		expect(customIds(wizard)).not.toContain("wizard:removeLook:thumbnail");
 		for (const key of ["color", "image"]) {
 			await bot.click(`wizard:removeLook:${key}`, wizard);
 			expect(customIds(wizard)).not.toContain(`wizard:removeLook:${key}`);
 		}
+		await bot.click("wizard:view", wizard);
+		expect(textOf(wizard)).toContain("Ni couleur, ni image");
 		await bot.fillFrom("wizard:content", wizard, { channel: [CONFIG] });
 
 		bot.discord.failNext("POST", new RegExp(`${CONFIG}/messages`));
@@ -183,7 +202,7 @@ describe("Edit ticket, on a public message", () => {
 		const { panel } = addTicketType(bot);
 		const before = structuredClone(panel.components);
 		const wizard = await edit(bot, panel);
-		await bot.fillFrom("wizard:look", wizard, {});
+		await editLook(bot, wizard, {});
 		await bot.click("wizard:save", wizard);
 		expect(panel.components).toMatchObject(before!);
 		expect(json(panel)).not.toContain("accent_color");
@@ -193,8 +212,7 @@ describe("Edit ticket, on a public message", () => {
 		const { panel } = addTicketType(bot);
 		const wizard = await edit(bot, panel);
 		const image = { ...bot.discord.addFile("huge.png"), size: 20_000_000 };
-		await bot.fillFrom("wizard:look", wizard, { image: [image] });
-		expect(textOf(wizard)).toContain("moins de 10 Mo");
+		expect(await editLook(bot, wizard, { image: [image] })).toContain("moins de 10 Mo");
 	});
 
 	test("changes nothing if an image expired", async ({ bot }) => {
@@ -484,7 +502,7 @@ describe("several types of tickets", () => {
 		await bot.click("wizard:view", wizard);
 		// The preview with the most components
 		await bot.fillFrom("wizard:content", wizard, { footer: "Pied" });
-		await bot.fillFrom("wizard:look", wizard, {
+		await editLook(bot, wizard, {
 			color: 0xff5733,
 			thumbnail: [bot.discord.addFile("a.png")],
 			image: [bot.discord.addFile("b.png")],
@@ -493,6 +511,17 @@ describe("several types of tickets", () => {
 		for (let i = 0; i < 5; i++)
 			await bot.fillFrom(`wizard:question:${i}`, wizard, { question: "Q", answer: "R" });
 		await bot.click("wizard:view", wizard);
+		expect(textOf(wizard)).toContain("6 types affichés sur 10");
+		expect(textOf(wizard)).toContain("**FAQ**\n-# 5 questions");
+		// With an error, both pages use the 40 components
+		const huge = { ...bot.discord.addFile("huge.png"), size: 20_000_000 };
+		const look = await editLook(bot, wizard, { image: [huge] });
+		expect(look).toContain("moins de 10 Mo");
+		expect(look).not.toContain("affichés sur");
+		bot.discord.failNext("PATCH", /channels/);
+		await bot.click("wizard:save", wizard);
+		expect(bot.takeErrors()).toHaveLength(1);
+		expect(flatten(wizard.components)).toHaveLength(40);
 		await bot.click("wizard:save", wizard);
 		expect(customIds(panel)).toHaveLength(10);
 	});

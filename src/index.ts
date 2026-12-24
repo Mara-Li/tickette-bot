@@ -1,13 +1,12 @@
-import { loadEnvFile } from "node:process";
 import { Client, GatewayIntentBits, Partials } from "discord.js";
 
 import pkg from "../package.json" with { type: "json" };
 import interaction from "./events/interaction";
 import join from "./events/join";
 import ready from "./events/ready";
+import { resolveEnv } from "./utils/env";
 
-if (process.env.ENV === "production") loadEnvFile(".env.prod");
-else loadEnvFile(".env");
+resolveEnv();
 
 export const client = new Client({
 	intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],

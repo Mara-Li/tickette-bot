@@ -1,15 +1,10 @@
-import process from "node:process";
 import type { Client } from "discord.js";
-import dotenv from "dotenv";
 
 import { commandsList } from "../commands";
 import { VERSION } from "../index";
+import { resolveEnv } from "../utils/env";
 
-if (process.env.ENV === "production") {
-	dotenv.config({ path: ".env.prod" });
-} else {
-	dotenv.config({ path: ".env" });
-}
+resolveEnv();
 
 export default (client: Client): void => {
 	client.on("clientReady", async () => {

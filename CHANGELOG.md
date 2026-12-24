@@ -2,6 +2,42 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.0.0](https://github.com/Mara-Li/tickette-bot/compare/v1.3.0...v2.0.0) (2026-12-24)
+
+### ⚠ BREAKING CHANGES
+
+* /embed is removed. Use "Edit ticket" on the public message to edit it, or on the template to send it again.
+* /fields, /role, /rename, /ping and the options of /new are removed, use the wizard instead.
+* create and manage tickets from a wizard
+
+### Features
+
+* clearer buttons for the fields of a ticket ([8e7c4fe](https://github.com/Mara-Li/tickette-bot/commit/8e7c4feb8d34e906ab411fcabf79e9f8b1293957))
+* close button, options, new fields and several types per message ([403b764](https://github.com/Mara-Li/tickette-bot/commit/403b764b8ea870fee3310985f2e805efba2ad14d))
+* color picker and size of the thumbnail ([56ce935](https://github.com/Mara-Li/tickette-bot/commit/56ce9352f9348ed906ba6fcaeaed1e1b90edcb58))
+* create and edit ticket types from a wizard ([80409b6](https://github.com/Mara-Li/tickette-bot/commit/80409b66d1558d80411394d852b59b367c37d09a))
+* create and manage tickets from a wizard ([47bf680](https://github.com/Mara-Li/tickette-bot/commit/47bf680e4d9ead30aae6b3dcc264d45af726466e))
+* edit the public message with a right click and components v2 ([b17ef84](https://github.com/Mara-Li/tickette-bot/commit/b17ef840739669afcce8d88b4601398a57b7e338))
+* **new:** choose the channel where the template is saved ([65f9681](https://github.com/Mara-Li/tickette-bot/commit/65f9681d1aaa42b5acfe4d7429c6957ab146641d))
+* questions to unfold on the public message ([dd296f2](https://github.com/Mara-Li/tickette-bot/commit/dd296f2e34132616f0f0140c535189e3225f514c))
+* remove a type of ticket with a trash button ([42018b1](https://github.com/Mara-Li/tickette-bot/commit/42018b112ecb34b058f7455fed309d01d135559a))
+* remove the color and the images with trash buttons ([9122cbb](https://github.com/Mara-Li/tickette-bot/commit/9122cbb9dc1ab8c714f58b1ad8cde0df13613bd6))
+* **wizard:** choose what to edit on the public message from a menu ([1ab0b92](https://github.com/Mara-Li/tickette-bot/commit/1ab0b921b57ddc8246116ec605b7b6456e58b121))
+* **wizard:** clearer panel to edit the public message ([133746c](https://github.com/Mara-Li/tickette-bot/commit/133746c06ec9f796beb0edc306096b15c5095c94))
+* **wizard:** clearer panel to edit the public message ([4cec488](https://github.com/Mara-Li/tickette-bot/commit/4cec48850674d73664affd9dbecab3077362e6ce))
+* **wizard:** remove the color and the images from an overflow menu ([7e2c1d8](https://github.com/Mara-Li/tickette-bot/commit/7e2c1d8233031419a919205bd006a1d88a4f1d27))
+* **wizard:** same layout for the types and the questions of a message ([1023ecb](https://github.com/Mara-Li/tickette-bot/commit/1023ecb13c8d91dea5cc4a02dce1af9541f08a92))
+
+### Bug Fixes
+
+* close a ticket even if its thread is not in the cache ([0a2d98c](https://github.com/Mara-Li/tickette-bot/commit/0a2d98ce20768a97280722581c236866a74978ea))
+* **embed:** parse every color format and really move the embed ([8308c77](https://github.com/Mara-Li/tickette-bot/commit/8308c774fd816e9a7e9870a049291fde1c78afe4))
+* handle the failures found in review ([9f68c4e](https://github.com/Mara-Li/tickette-bot/commit/9f68c4e9277093b3a105edd9f3c8b90b7e8facfd))
+* **i18n:** enable typed translation keys and add the missing ones ([4e710b1](https://github.com/Mara-Li/tickette-bot/commit/4e710b1b8767693331d629b761171c254370f076))
+* report errors to the user and fix private_thread ([05224b0](https://github.com/Mara-Li/tickette-bot/commit/05224b04231c56bd17ffdb2366fd75bb1efced96))
+* **tickets:** respect discord limits when opening a ticket ([d41b784](https://github.com/Mara-Li/tickette-bot/commit/d41b784d5d91ee2abf8c4212493a121ea338941c))
+* **wizard:** don't list the templates of the channels hidden from the member ([f35dd99](https://github.com/Mara-Li/tickette-bot/commit/f35dd99c5f53156e3d87b5eb76de06d6b3d253e6))
+
 ## [1.3.0](https://github.com/Lisandra-dev/ticket-thread/compare/v1.2.0...v1.3.0) (2025-10-10)
 
 
